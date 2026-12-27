@@ -980,34 +980,209 @@
         function saveSession(role, uid, isAdminView = false) { localStorage.setItem(SESSION_KEY, JSON.stringify({ role, uid, isAdminView, deviceId: getDeviceId(), savedAt: Date.now() })); }
         function clearSession() { localStorage.removeItem(SESSION_KEY); }
         function ensureUserIds() { let changed = false; allUsersCache.forEach(u => { if (!u.id) { u.id = generateDisplayUserId(u.uid); changed = true; } }); if (changed) localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); }
+
         async function loadAdminData() {
             if (rtdbReady && navigator.onLine) {
                 try {
-                    const snap = await get(ref(rtdb, 'system/adminConfig')); if (snap.exists()) adminConfig = { ...adminConfig, ...snap.val() };
-                    const reqSnap = await get(ref(rtdb, 'subscription_requests')); adminConfig.requests = reqSnap.exists() ? Object.entries(reqSnap.val()).map(([key, v]) => ({ key, ...v })).reverse() : [];
-                    const usersSnap = await get(ref(rtdb, 'users')); allUsersCache = usersSnap.exists() ? Object.entries(usersSnap.val()).map(([uid, v]) => ({ uid, ...(v.profile || {}) })) : [];
-                    localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
+                    const snap = await get(ref(rtdb, 'system/adminConfig'));
+                    if (snap.exists()) adminConfig = { ...adminConfig, ...snap.val() };
+
+                    const reqSnap = await get(ref(rtdb, 'subscription_requests'));
+                    adminConfig.requests = reqSnap.exists()
+                        ? Object.entries(reqSnap.val()).map(([key, v]) => ({ key, ...v })).reverse()
+                        : [];
+
+                    // قراءة الفهرس الخفيف فقط بدل تنزيل users/{uid} بكل فواتيرها
+                    const idxSnap = await get(ref(rtdb, 'users_index'));
+                    if (idxSnap.exists()) {
+                        allUsersCache = Object.entries(idxSnap.val()).map(([uid, v]) => ({ uid, ...(v || {}) }));
+                    } else {
+                        // توافق خلفي مؤقت إذا لم يكن users_index موجوداً بعد
+                        const usersSnap = await get(ref(rtdb, 'users'));
+                        allUsersCache = usersSnap.exists()
+                            ? Object.entries(usersSnap.val()).map(([uid, v]) => ({
+                                uid,
+                                ...(v?.profile || {}),
+                                counts: {
+                                    invoices: Array.isArray(v?.data?.invoices) ? v.data.invoices.length : 0
+                                }
+                            }))
+                            : [];
+                    }
+
+                    localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig));
+                    localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
                 } catch (e) {}
             }
             ensureUserIds();
         }
+
         async function saveAdminConfigToCloud() { localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); if (rtdbReady && navigator.onLine) { try { await set(ref(rtdb, 'system/adminConfig'), { adminEmail: adminConfig.adminEmail, adminPass: adminConfig.adminPass, prices: adminConfig.prices, depositNumber: adminConfig.depositNumber, whatsappNumber: adminConfig.whatsappNumber || '' }); } catch (e) {} } }
-        async function saveUserState() {
-            if (!currentUser) return; const now = Date.now(); currentUser.lastUpdated = now;
-            const payload = { profile: currentUser, data: db, updatedAt: now };
-            localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify(payload));
-            const idx = allUsersCache.findIndex(u => u.uid === currentUser.uid); if (idx >= 0) allUsersCache[idx] = { ...currentUser }; else allUsersCache.push({ ...currentUser });
-            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
-            if (rtdbReady && navigator.onLine) { try { await set(ref(rtdb, `users/${currentUser.uid}`), payload); localStorage.removeItem('accPendingSync_' + currentUser.uid); } catch (e) { localStorage.setItem('accPendingSync_' + currentUser.uid, '1'); } }
-            else localStorage.setItem('accPendingSync_' + currentUser.uid, '1');
+
+        // ======== دوال فصل الصور عن السحابة ========
+        function stripImagesForCloud(dataObj) {
+            const src = dataObj || {};
+            const settings = { ...(src.settings || {}) };
+            delete settings.logoDataUrl;
+            delete settings.bgDataUrl;
+            return { ...src, settings };
         }
+
+        function buildCompactUserIndex(profile, dataObj) {
+            const p = profile || {};
+            const d = dataObj || {};
+            return {
+                uid: p.uid || '',
+                id: p.id || '',
+                name: p.name || '',
+                email: p.email || '',
+                phone: p.phone || '',
+                status: p.status || 'active',
+                startDate: p.startDate || '',
+                invoicesUsed: Number(p.invoicesUsed || 0),
+                maxFreeInvoices: Number(p.maxFreeInvoices ?? DEFAULT_FREE_INVOICES),
+                isSubscribed: !!p.isSubscribed,
+                unlimitedAccess: !!p.unlimitedAccess,
+                expiresAt: p.expiresAt ?? null,
+                maxDevices: Number(p.maxDevices ?? MAX_ALLOWED_DEVICES),
+                activeDevices: Array.isArray(p.activeDevices) ? p.activeDevices : [],
+                activeDeviceId: p.activeDeviceId || null,
+                counts: {
+                    invoices: Array.isArray(d.invoices) ? d.invoices.length : 0,
+                    items: Array.isArray(d.items) ? d.items.length : 0,
+                    customers: Array.isArray(d.customers) ? d.customers.length : 0
+                },
+                updatedAt: p.updatedAt || Date.now()
+            };
+        }
+
+        function getLocalImagesKey(uid) {
+            return 'accImages_' + (uid || currentUser?.uid || 'guest');
+        }
+
+        function loadLocalImages(uid) {
+            try {
+                return JSON.parse(localStorage.getItem(getLocalImagesKey(uid)) || '{}') || {};
+            } catch {
+                return {};
+            }
+        }
+
+        function saveLocalImages(uid, imgs) {
+            localStorage.setItem(getLocalImagesKey(uid), JSON.stringify({
+                logoDataUrl: imgs?.logoDataUrl || '',
+                bgDataUrl: imgs?.bgDataUrl || ''
+            }));
+        }
+
+        function applyVisualSettings() {
+            const localImgs = loadLocalImages(currentUser?.uid);
+            const logo = localImgs.logoDataUrl || db.settings.logoDataUrl || '';
+            const bg = localImgs.bgDataUrl || db.settings.bgDataUrl || '';
+            db.settings.logoDataUrl = logo;
+            db.settings.bgDataUrl = bg;
+
+            const sl = document.getElementById('sideLogo');
+            const pl = document.getElementById('previewLogo');
+            const pb = document.getElementById('previewBg');
+            if (sl) { sl.src = logo; sl.style.display = logo ? 'block' : 'none'; }
+            if (pl) { pl.src = logo; pl.style.display = logo ? 'inline-block' : 'none'; }
+            if (pb) { pb.src = bg; pb.style.display = bg ? 'inline-block' : 'none'; }
+            document.body.style.backgroundImage = bg ? `url('${bg}')` : '';
+        }
+
+        window.handleImageUpload = (ev, type) => {
+            const f = ev.target.files?.[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = e => {
+                const imgs = loadLocalImages(currentUser?.uid);
+                if (type === 'logo') imgs.logoDataUrl = e.target.result;
+                else imgs.bgDataUrl = e.target.result;
+                saveLocalImages(currentUser?.uid, imgs);
+                db.settings.logoDataUrl = imgs.logoDataUrl || '';
+                db.settings.bgDataUrl = imgs.bgDataUrl || '';
+                applyVisualSettings();
+                // حفظ محلي فقط بدون إجبار Firebase على رفع الصورة
+                if (currentUser) {
+                    const saved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null') || {};
+                    saved.profile = currentUser;
+                    saved.data = db;
+                    saved.updatedAt = Date.now();
+                    localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify(saved));
+                }
+            };
+            r.readAsDataURL(f);
+        };
+
+        window.clearProgramImage = type => {
+            const imgs = loadLocalImages(currentUser?.uid);
+            if (type === 'logo') imgs.logoDataUrl = '';
+            else imgs.bgDataUrl = '';
+            saveLocalImages(currentUser?.uid, imgs);
+            db.settings.logoDataUrl = imgs.logoDataUrl || '';
+            db.settings.bgDataUrl = imgs.bgDataUrl || '';
+            applyVisualSettings();
+        };
+
+        async function saveUserState() {
+            if (!currentUser) return;
+            const now = Date.now();
+            currentUser.lastUpdated = now;
+
+            // الاحتفاظ بالصور محلياً فقط
+            saveLocalImages(currentUser.uid, {
+                logoDataUrl: db.settings?.logoDataUrl || '',
+                bgDataUrl: db.settings?.bgDataUrl || ''
+            });
+
+            const localPayload = { profile: currentUser, data: db, updatedAt: now };
+            localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify(localPayload));
+
+            const compactIndex = buildCompactUserIndex(currentUser, db);
+            const idx = allUsersCache.findIndex(u => u.uid === currentUser.uid);
+            if (idx >= 0) allUsersCache[idx] = { ...allUsersCache[idx], ...compactIndex };
+            else allUsersCache.push(compactIndex);
+            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
+
+            const cloudPayload = {
+                profile: currentUser,
+                data: stripImagesForCloud(db),
+                updatedAt: now
+            };
+
+            if (rtdbReady && navigator.onLine) {
+                try {
+                    await set(ref(rtdb, `users/${currentUser.uid}`), cloudPayload);
+                    await set(ref(rtdb, `users_index/${currentUser.uid}`), compactIndex);
+                    localStorage.removeItem('accPendingSync_' + currentUser.uid);
+                } catch (e) {
+                    localStorage.setItem('accPendingSync_' + currentUser.uid, '1');
+                }
+            } else {
+                localStorage.setItem('accPendingSync_' + currentUser.uid, '1');
+            }
+        }
+
         async function syncPendingOfflineData() {
             if (!rtdbReady || !navigator.onLine || !currentUser || isAdminSession) return;
             if (localStorage.getItem('accPendingSync_' + currentUser.uid) === '1') {
                 const saved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null');
-                if (saved && saved.data) { try { await set(ref(rtdb, `users/${currentUser.uid}`), saved); localStorage.removeItem('accPendingSync_' + currentUser.uid); } catch (e) {} }
+                if (saved && saved.data) {
+                    try {
+                        const cloudPayload = {
+                            profile: saved.profile || currentUser,
+                            data: stripImagesForCloud(saved.data),
+                            updatedAt: saved.updatedAt || Date.now()
+                        };
+                        await set(ref(rtdb, `users/${currentUser.uid}`), cloudPayload);
+                        await set(ref(rtdb, `users_index/${currentUser.uid}`), buildCompactUserIndex(saved.profile || currentUser, saved.data));
+                        localStorage.removeItem('accPendingSync_' + currentUser.uid);
+                    } catch (e) {}
+                }
             }
         }
+
         async function syncRemoteProfileLicense() {
             if (!currentUser || isAdminSession || !rtdbReady || !navigator.onLine) return checkLicense(currentUser);
             if (localStorage.getItem('accPendingSync_' + currentUser.uid) === '1') await syncPendingOfflineData();
@@ -1118,12 +1293,10 @@
             (db.transactions || []).forEach(t => { const amt = Number(t.amount) || 0; if (t.direction === 'in') cash += amt; else if (t.direction === 'out') cash -= amt; });
             const payrollPaid = (db.employeeTx || []).filter(tx => (tx.type === 'salary_pay' || tx.type === 'advance') && inDateRange(tx.date, fromD, toD)).reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
 
-            // إيرادات وتكلفة المبيعات من الفواتير
             const invSalesRevenue = filteredInvoices.filter(i => i.mode === 'sale').reduce((s, i) => s + (Number(i.subTotal) || 0), 0);
             const salesDiscount = filteredInvoices.filter(i => i.mode === 'sale').reduce((s, i) => s + (Number(i.discount) || 0), 0);
             const invSalesCogs = filteredInvoices.filter(i => i.mode === 'sale').reduce((s, i) => s + (Number(i.cogs) || 0), 0);
 
-            // إيرادات وتكلفة المبيعات من الإدخال السريع
             const quickSalesRevenue = filteredQuickSales.reduce((s, q) => s + (Number(q.total) || 0), 0);
             const quickSalesCogs = filteredQuickSales.reduce((s, q) => {
                 if (q.cogs !== undefined) return s + (Number(q.cogs) || 0);
@@ -1248,9 +1421,6 @@
         window.openSupportWhatsApp = () => { const raw = String(adminConfig.whatsappNumber || '').replace(/\D/g, ''); if (!raw) return alert('لم يتم تحديد رقم الواتساب.'); const phone = raw.startsWith('0') && raw.length === 11 ? '2' + raw : raw; window.open(`https://wa.me/${phone}?text=${encodeURIComponent('مرحباً خدمة عملاء ' + (db.settings.storeName || 'المحاسبي'))}`, '_blank'); };
         window.downloadUserBackup = () => { if (!currentUser) return; const blob = new Blob([JSON.stringify({ app: 'accountant-6e049', exportedAt: new Date().toISOString(), user: currentUser, data: db }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `backup_${(currentUser.id || 'user')}_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); };
         window.restoreUserBackup = () => { const inp = document.getElementById('restoreBackupFile'), file = inp?.files?.[0]; if (!file) return alert('اختر ملف JSON'); const r = new FileReader(); r.onload = async e => { try { const parsed = JSON.parse(e.target.result), data = parsed.data || parsed; if (!data || !Array.isArray(data.items)) return alert('ملف غير صالح'); db = { ...createEmptyDb(), ...data }; ensureDbShape(); await saveUserState(); applyVisualSettings(); renderTables(); inp.value = ''; alert('تمت الاستعادة بنجاح'); } catch { alert('خطأ في قراءة الملف'); } }; r.readAsText(file); };
-        function applyVisualSettings() { const logo = db.settings.logoDataUrl || '', bg = db.settings.bgDataUrl || ''; const sl = document.getElementById('sideLogo'), pl = document.getElementById('previewLogo'), pb = document.getElementById('previewBg'); if (sl) { sl.src = logo; sl.style.display = logo ? 'block' : 'none'; } if (pl) { pl.src = logo; pl.style.display = logo ? 'inline-block' : 'none'; } if (pb) { pb.src = bg; pb.style.display = bg ? 'inline-block' : 'none'; } document.body.style.backgroundImage = bg ? `url('${bg}')` : ''; }
-        window.handleImageUpload = (ev, type) => { const f = ev.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = e => { if (type === 'logo') db.settings.logoDataUrl = e.target.result; else db.settings.bgDataUrl = e.target.result; applyVisualSettings(); saveUserState(); }; r.readAsDataURL(f); };
-        window.clearProgramImage = type => { if (type === 'logo') db.settings.logoDataUrl = ''; else db.settings.bgDataUrl = ''; applyVisualSettings(); saveUserState(); };
 
         function openUserApp() {
             ensureDbShape(); const lic = checkLicense(currentUser);
@@ -1311,14 +1481,54 @@
             window.toggleDurationInputs(); document.getElementById('editUserModal').style.display = 'flex';
         };
         window.closeEditUserModal = () => { document.getElementById('editUserModal').style.display = 'none'; };
+
         async function persistUserProfile(u) {
-            if (!u || !u.uid) return false; u.updatedAt = Date.now();
-            const idx = allUsersCache.findIndex(x => x.uid === u.uid); if (idx >= 0) allUsersCache[idx] = { ...allUsersCache[idx], ...u }; else allUsersCache.push({ ...u });
+            if (!u || !u.uid) return false;
+            u.updatedAt = Date.now();
+
+            const idx = allUsersCache.findIndex(x => x.uid === u.uid);
+            if (idx >= 0) allUsersCache[idx] = { ...allUsersCache[idx], ...u };
+            else allUsersCache.push({ ...u });
             localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
-            const saved = JSON.parse(localStorage.getItem('accUser_' + u.uid) || 'null'); if (saved) { saved.profile = { ...(saved.profile || {}), ...u }; saved.updatedAt = u.updatedAt; localStorage.setItem('accUser_' + u.uid, JSON.stringify(saved)); }
-            if (rtdbReady && navigator.onLine) { try { await update(ref(rtdb, `users/${u.uid}/profile`), { id: u.id || '', name: u.name || '', phone: u.phone || '', email: u.email || '', password: u.password || '', status: u.status || 'active', isSubscribed: !!u.isSubscribed, unlimitedAccess: !!u.unlimitedAccess, expiresAt: u.expiresAt ?? null, maxFreeInvoices: Number(u.maxFreeInvoices ?? DEFAULT_FREE_INVOICES), maxDevices: Number(u.maxDevices ?? MAX_ALLOWED_DEVICES), activeDevices: Array.isArray(u.activeDevices) ? u.activeDevices : [], activeDeviceId: u.activeDeviceId || null, updatedAt: u.updatedAt }); localStorage.removeItem('accPendingSync_' + u.uid); return true; } catch (e) { localStorage.setItem('accPendingSync_' + u.uid, '1'); return false; } }
-            localStorage.setItem('accPendingSync_' + u.uid, '1'); return true;
+
+            const saved = JSON.parse(localStorage.getItem('accUser_' + u.uid) || 'null');
+            if (saved) {
+                saved.profile = { ...(saved.profile || {}), ...u };
+                saved.updatedAt = u.updatedAt;
+                localStorage.setItem('accUser_' + u.uid, JSON.stringify(saved));
+            }
+
+            const profilePatch = {
+                id: u.id || '',
+                name: u.name || '',
+                phone: u.phone || '',
+                email: u.email || '',
+                status: u.status || 'active',
+                isSubscribed: !!u.isSubscribed,
+                unlimitedAccess: !!u.unlimitedAccess,
+                expiresAt: u.expiresAt ?? null,
+                maxFreeInvoices: Number(u.maxFreeInvoices ?? DEFAULT_FREE_INVOICES),
+                maxDevices: Number(u.maxDevices ?? MAX_ALLOWED_DEVICES),
+                activeDevices: Array.isArray(u.activeDevices) ? u.activeDevices : [],
+                activeDeviceId: u.activeDeviceId || null,
+                updatedAt: u.updatedAt
+            };
+
+            if (rtdbReady && navigator.onLine) {
+                try {
+                    await update(ref(rtdb, `users/${u.uid}/profile`), profilePatch);
+                    await update(ref(rtdb, `users_index/${u.uid}`), profilePatch);
+                    localStorage.removeItem('accPendingSync_' + u.uid);
+                    return true;
+                } catch (e) {
+                    localStorage.setItem('accPendingSync_' + u.uid, '1');
+                    return false;
+                }
+            }
+            localStorage.setItem('accPendingSync_' + u.uid, '1');
+            return true;
         }
+
         window.unbindUserDevice = async uid => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; const devs = normalizeUserDevices(u); if (!devs.length) return alert('غير مرتبط بأي أجهزة.'); if (!confirm(`فك جميع الأجهزة (${devs.length})؟`)) return; u.activeDevices = []; u.activeDeviceId = null; await persistUserProfile(u); renderAdminUsers(); alert('✅ تم فك ربط الأجهزة.'); };
         window.unbindUserDeviceFromModal = async () => { const uid = document.getElementById('editUserUid').value; if (!uid) return; await window.unbindUserDevice(uid); document.getElementById('editUserDeviceDisplay').value = 'غير مرتبط بأي جهاز'; };
         window.toggleUnlimitedAccess = async uid => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; const nextUnlim = !u.unlimitedAccess; u.unlimitedAccess = nextUnlim; if (nextUnlim) { u.status = 'active'; u.isSubscribed = true; u.expiresAt = null; } await persistUserProfile(u); if (currentUser && currentUser.uid === uid) currentUser = { ...currentUser, ...u }; updateAdminStats(); renderAdminUsers(); };
@@ -1330,7 +1540,7 @@
             await persistUserProfile(u); if (currentUser && currentUser.uid === uid) currentUser = { ...currentUser, ...u }; window.closeEditUserModal(); updateAdminStats(); renderAdminUsers();
         };
         window.toggleUserStatus = async uid => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; u.status = u.status === 'disabled' ? 'active' : 'disabled'; await persistUserProfile(u); if (currentUser && currentUser.uid === uid) currentUser = { ...currentUser, ...u }; updateAdminStats(); renderAdminUsers(); };
-        window.deleteUser = async uid => { if (!confirm('حذف هذا المستخدم نهائياً؟')) return; allUsersCache = allUsersCache.filter(x => x.uid !== uid); localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); if (rtdbReady && navigator.onLine) { try { await remove(ref(rtdb, `users/${uid}`)); } catch (e) {} } updateAdminStats(); renderAdminUsers(); };
+        window.deleteUser = async uid => { if (!confirm('حذف هذا المستخدم نهائياً؟')) return; allUsersCache = allUsersCache.filter(x => x.uid !== uid); localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); if (rtdbReady && navigator.onLine) { try { await remove(ref(rtdb, `users/${uid}`)); await remove(ref(rtdb, `users_index/${uid}`)); } catch (e) {} } updateAdminStats(); renderAdminUsers(); };
         function renderAdminRequests() {
             const monthsMap = { '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
             document.getElementById('table-sub-requests').innerHTML = adminConfig.requests.length ? adminConfig.requests.map((r, i) => `<tr><td>${r.name || ''}<br><small>${r.email || r.phone || ''}</small></td><td>${planLabels[r.planKey] || r.planKey}</td><td><strong>${r.price} ج</strong></td><td><strong style="color:var(--accent);direction:ltr;display:inline-block;">${r.senderPhone || 'غير مسجل'}</strong></td><td>${r.date || '-'}</td><td><span class="badge ${r.status === 'مفعّل' ? 'badge-active' : (r.status === 'معطل' ? 'badge-disabled' : 'badge-pending')}">${r.status}</span></td><td><button class="btn btn-sm btn-success" onclick="window.setRequestStatus(${i}, 'مفعّل')">تفعيل</button> <button class="btn btn-sm btn-danger" onclick="window.setRequestStatus(${i}, 'معطل')">تعطيل</button> <button class="btn btn-sm btn-pdf" onclick="window.deleteRequest(${i})">حذف</button></td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;">لا توجد طلبات حالياً</td></tr>';
@@ -1354,7 +1564,7 @@
             const id = generateDisplayUserId(uid), myDeviceId = getDeviceId(); db = createEmptyDb();
             const profile = { uid, id, name, email, phone, password, status: 'active', startDate: new Date().toLocaleDateString('ar-EG'), invoicesUsed: 0, maxFreeInvoices: DEFAULT_FREE_INVOICES, isSubscribed: false, unlimitedAccess: false, expiresAt: exp.toISOString(), maxDevices: MAX_ALLOWED_DEVICES, activeDevices: [{ id: myDeviceId, lastSeen: Date.now() }], activeDeviceId: myDeviceId };
             allUsersCache.push(profile); localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); localStorage.setItem('accUser_' + uid, JSON.stringify({ profile, data: db }));
-            if (rtdbReady && navigator.onLine) { try { await set(ref(rtdb, `users/${uid}`), { profile, data: db }); } catch (e) {} }
+            if (rtdbReady && navigator.onLine) { try { await set(ref(rtdb, `users/${uid}`), { profile, data: stripImagesForCloud(db) }); await set(ref(rtdb, `users_index/${uid}`), buildCompactUserIndex(profile, db)); } catch (e) {} }
             currentUser = profile; isAdminSession = false; saveSession('user', uid, false); openUserApp();
         };
         window.login = async () => {
@@ -1367,16 +1577,16 @@
                 try {
                     const cred = await signInWithEmailAndPassword(auth, found?.email || identifier, pass), uid = cred.user.uid;
                     const localSaved = JSON.parse(localStorage.getItem('accUser_' + uid) || 'null'), hasPendingSync = localStorage.getItem('accPendingSync_' + uid) === '1';
-                    if (hasPendingSync && localSaved && localSaved.profile) { const devCheck = registerDeviceForUser(localSaved.profile, myDeviceId); if (!devCheck.allowed) { await signOut(auth); return alert('تم بلوغ الحد الأقصى للأجهزة.'); } currentUser = localSaved.profile; db = { ...createEmptyDb(), ...(localSaved.data || {}) }; await set(ref(rtdb, `users/${uid}`), localSaved); localStorage.removeItem('accPendingSync_' + uid); saveSession('user', currentUser.uid, false); openUserApp(); return; }
+                    if (hasPendingSync && localSaved && localSaved.profile) { const devCheck = registerDeviceForUser(localSaved.profile, myDeviceId); if (!devCheck.allowed) { await signOut(auth); return alert('تم بلوغ الحد الأقصى للأجهزة.'); } currentUser = localSaved.profile; db = { ...createEmptyDb(), ...(localSaved.data || {}) }; await set(ref(rtdb, `users/${uid}`), { ...localSaved, data: stripImagesForCloud(db) }); await set(ref(rtdb, `users_index/${uid}`), buildCompactUserIndex(currentUser, db)); localStorage.removeItem('accPendingSync_' + uid); saveSession('user', currentUser.uid, false); openUserApp(); return; }
                     const snap = await get(ref(rtdb, `users/${uid}`));
-                    if (snap.exists()) { const val = snap.val(), profile = val.profile || {}, devCheck = registerDeviceForUser(profile, myDeviceId); if (!devCheck.allowed) { await signOut(auth); return alert('تم بلوغ الحد الأقصى للأجهزة.'); } await update(ref(rtdb, `users/${uid}/profile`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId, maxDevices: profile.maxDevices || MAX_ALLOWED_DEVICES }); currentUser = profile; db = { ...createEmptyDb(), ...(val.data || {}) }; localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify({ profile: currentUser, data: db, updatedAt: val.updatedAt || Date.now() })); saveSession('user', currentUser.uid, false); openUserApp(); return; }
+                    if (snap.exists()) { const val = snap.val(), profile = val.profile || {}, devCheck = registerDeviceForUser(profile, myDeviceId); if (!devCheck.allowed) { await signOut(auth); return alert('تم بلوغ الحد الأقصى للأجهزة.'); } await update(ref(rtdb, `users/${uid}/profile`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId, maxDevices: profile.maxDevices || MAX_ALLOWED_DEVICES }); await update(ref(rtdb, `users_index/${uid}`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId, maxDevices: profile.maxDevices || MAX_ALLOWED_DEVICES }); currentUser = profile; db = { ...createEmptyDb(), ...(val.data || {}) }; localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify({ profile: currentUser, data: db, updatedAt: val.updatedAt || Date.now() })); saveSession('user', currentUser.uid, false); openUserApp(); return; }
                 } catch (e) {}
             }
             if (found && found.password === pass) { const devCheck = registerDeviceForUser(found, myDeviceId); if (!devCheck.allowed) return alert('تم بلوغ الحد الأقصى للأجهزة.'); currentUser = found; db = createEmptyDb(); const saved = JSON.parse(localStorage.getItem('accUser_' + found.uid) || 'null'); if (saved && saved.data) db = { ...createEmptyDb(), ...saved.data }; await persistUserProfile(currentUser); saveSession('user', found.uid, false); openUserApp(); }
             else alert('بيانات الدخول غير صحيحة');
         };
         window.logout = async () => {
-            if (currentUser && !isAdminSession) { const myDeviceId = getDeviceId(), remainingDevices = normalizeUserDevices(currentUser).filter(d => d.id !== myDeviceId); currentUser.activeDevices = remainingDevices; currentUser.activeDeviceId = remainingDevices[remainingDevices.length - 1]?.id || null; if (rtdbReady && navigator.onLine) { try { await update(ref(rtdb, `users/${currentUser.uid}/profile`), { activeDevices: remainingDevices, activeDeviceId: currentUser.activeDeviceId }); } catch (e) {} } }
+            if (currentUser && !isAdminSession) { const myDeviceId = getDeviceId(), remainingDevices = normalizeUserDevices(currentUser).filter(d => d.id !== myDeviceId); currentUser.activeDevices = remainingDevices; currentUser.activeDeviceId = remainingDevices[remainingDevices.length - 1]?.id || null; if (rtdbReady && navigator.onLine) { try { await update(ref(rtdb, `users/${currentUser.uid}/profile`), { activeDevices: remainingDevices, activeDeviceId: currentUser.activeDeviceId }); await update(ref(rtdb, `users_index/${currentUser.uid}`), { activeDevices: remainingDevices, activeDeviceId: currentUser.activeDeviceId }); } catch (e) {} } }
             clearSession(); if (auth) { try { await signOut(auth); } catch (e) {} }
             currentUser = null; isAdminSession = false; db = createEmptyDb(); draftLines = []; lastViewedInvoice = null; editingInvoiceNumber = null;
             document.getElementById('appScreen').style.display = 'none'; document.getElementById('adminScreen').style.display = 'none'; document.getElementById('paywallScreen').style.display = 'none'; document.getElementById('authScreen').style.display = 'flex';
@@ -1391,9 +1601,9 @@
                     isAdminSession = !!sess.isAdminView; const myDeviceId = getDeviceId();
                     const localSaved = JSON.parse(localStorage.getItem('accUser_' + sess.uid) || 'null'), hasPendingSync = localStorage.getItem('accPendingSync_' + sess.uid) === '1';
                     if (rtdbReady && navigator.onLine && !isAdminSession) {
-                        if (hasPendingSync && localSaved && localSaved.profile) { registerDeviceForUser(localSaved.profile, myDeviceId); currentUser = { ...localSaved.profile, isAdminView: false }; db = { ...createEmptyDb(), ...(localSaved.data || {}) }; try { await set(ref(rtdb, `users/${sess.uid}`), localSaved); localStorage.removeItem('accPendingSync_' + sess.uid); } catch (e) {} openUserApp(); return; }
+                        if (hasPendingSync && localSaved && localSaved.profile) { registerDeviceForUser(localSaved.profile, myDeviceId); currentUser = { ...localSaved.profile, isAdminView: false }; db = { ...createEmptyDb(), ...(localSaved.data || {}) }; try { await set(ref(rtdb, `users/${sess.uid}`), { ...localSaved, data: stripImagesForCloud(db) }); await set(ref(rtdb, `users_index/${sess.uid}`), buildCompactUserIndex(currentUser, db)); localStorage.removeItem('accPendingSync_' + sess.uid); } catch (e) {} openUserApp(); return; }
                         const snap = await get(ref(rtdb, `users/${sess.uid}`));
-                        if (snap.exists()) { const val = snap.val(), profile = val.profile || {}, devCheck = registerDeviceForUser(profile, myDeviceId); if (!devCheck.allowed) { clearSession(); db = createEmptyDb(); return; } try { await update(ref(rtdb, `users/${sess.uid}/profile`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId }); } catch (e) {} currentUser = { ...profile, isAdminView: false }; db = { ...createEmptyDb(), ...(val.data || {}) }; localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify({ profile: currentUser, data: db, updatedAt: val.updatedAt || Date.now() })); openUserApp(); return; }
+                        if (snap.exists()) { const val = snap.val(), profile = val.profile || {}, devCheck = registerDeviceForUser(profile, myDeviceId); if (!devCheck.allowed) { clearSession(); db = createEmptyDb(); return; } try { await update(ref(rtdb, `users/${sess.uid}/profile`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId }); await update(ref(rtdb, `users_index/${sess.uid}`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId }); } catch (e) {} currentUser = { ...profile, isAdminView: false }; db = { ...createEmptyDb(), ...(val.data || {}) }; localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify({ profile: currentUser, data: db, updatedAt: val.updatedAt || Date.now() })); openUserApp(); return; }
                     }
                     if (localSaved?.profile) { currentUser = { ...localSaved.profile, isAdminView: !!sess.isAdminView }; db = { ...createEmptyDb(), ...(localSaved.data || {}) }; openUserApp(); }
                 }
