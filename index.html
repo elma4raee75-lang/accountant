@@ -100,11 +100,8 @@
         .kpi-card.dark { background: var(--primary); color: #fff; }
         .kpi-card.profit { border-right-color: var(--success); }
         .paywall-screen { display: none; min-height: 100vh; padding: 20px; justify-content: center; align-items: center; }
-        .paywall-box { background: var(--white); border: 2px solid var(--danger); border-radius: 14px; padding: 24px; width: 100%; max-width: 560px; }
-        .plan-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 14px 0; }
-        .plan-card { border: 2px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; cursor: pointer; }
-        .plan-card.active { border-color: var(--primary); background: rgba(15,118,110,0.1); }
-        .deposit-box { background: var(--panel-bg); border: 1px dashed var(--primary); border-radius: 10px; padding: 14px; margin-top: 14px; display: none; }
+        .paywall-box { background: var(--white); border: 2px solid var(--danger); border-radius: 14px; padding: 24px; width: 100%; max-width: 520px; }
+        .deposit-box { background: var(--panel-bg); border: 1px dashed var(--primary); border-radius: 10px; padding: 14px; margin-top: 14px; }
         .backup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 14px; }
         .backup-card { background: var(--panel-bg); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
         .backup-card h3 { color: var(--primary); margin-bottom: 8px; }
@@ -171,6 +168,7 @@
         tfoot td { background: var(--panel-bg); font-weight: bold; border-top: 2px solid var(--border); }
         .cash-in { color: var(--success); font-weight: bold; }
         .cash-out { color: var(--danger); font-weight: bold; }
+        .code-pill { font-family: monospace; font-size: 13px; font-weight: bold; background: rgba(2,132,199,0.12); color: var(--accent); padding: 3px 8px; border-radius: 6px; letter-spacing: 1px; direction: ltr; display: inline-block; }
         #qrReaderBox { width: 100%; border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
         @media (max-width: 768px) {
             .sidebar { right: -260px; } .sidebar.open { right: 0; }
@@ -213,6 +211,13 @@
             <h3 style="color:var(--primary);margin-bottom:12px;">تعديل بيانات وصلاحيات المستخدم</h3>
             <input type="hidden" id="editUserUid">
             <div class="form-group"><label>ID المستخدم</label><input type="text" id="editUserId" readonly></div>
+            <div class="form-group">
+                <label>🔑 كود التفعيل (يظهر للإدارة فقط)</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <input type="text" id="editUserActivationCode" readonly style="font-family:monospace;font-weight:bold;letter-spacing:1px;text-align:center;color:var(--accent);direction:ltr;">
+                    <button type="button" class="btn btn-sm btn-accent" onclick="copyTextValue(document.getElementById('editUserActivationCode').value, 'تم نسخ كود التفعيل')">📋 نسخ</button>
+                </div>
+            </div>
             <div class="form-group"><label>الاسم</label><input type="text" id="editUserName"></div>
             <div class="form-group"><label>رقم التليفون</label><input type="tel" id="editUserPhone"></div>
             <div class="form-group"><label>البريد الإلكتروني</label><input type="email" id="editUserEmail"></div>
@@ -220,31 +225,8 @@
             <div class="form-group"><label>الحالة</label>
                 <select id="editUserStatus"><option value="active">نشط</option><option value="disabled">معطل</option></select>
             </div>
-            <div class="form-group">
-                <label>عدد الفواتير المجانية (للمستخدم غير المشترك)</label>
-                <div style="display:flex;gap:8px;align-items:center;">
-                    <button type="button" class="btn btn-sm btn-danger" onclick="adjustFreeInvoices(-10)">-10</button>
-                    <button type="button" class="btn btn-sm btn-warn" onclick="adjustFreeInvoices(-1)">-1</button>
-                    <input type="number" id="editUserMaxFreeInvoices" min="0" value="10" style="text-align:center;font-weight:bold;">
-                    <button type="button" class="btn btn-sm btn-success" onclick="adjustFreeInvoices(1)">+1</button>
-                    <button type="button" class="btn btn-sm btn-accent" onclick="adjustFreeInvoices(10)">+10</button>
-                </div>
-            </div>
-            <div class="form-group">
-                <label>الأجهزة المرتبطة حالياً (بحد أقصى 2)</label>
-                <div style="display:flex;gap:8px;align-items:center;">
-                    <input type="text" id="editUserDeviceDisplay" readonly>
-                    <button type="button" class="btn btn-sm btn-accent" onclick="unbindUserDeviceFromModal()">🔓 فك الأجهزة</button>
-                </div>
-            </div>
-            <label class="checkbox-row"><input type="checkbox" id="editUserUnlimited" onchange="toggleDurationInputs()"><span>فتح بدون قيود (تجاوز حد الفواتير والمدة)</span></label>
-            <div class="inv-grid-2" id="editDurationBox">
-                <div class="form-group"><label>تحديد المدة من اليوم</label>
-                    <select id="editUserDurationType" onchange="toggleDurationInputs()"><option value="keep">الإبقاء على الحالي</option><option value="days">أيام</option><option value="months">شهور</option><option value="forever">بلا انتهاء</option></select>
-                </div>
-                <div class="form-group"><label>عدد الأيام / الشهور</label><input type="number" id="editUserDurationValue" min="1" value="30"></div>
-            </div>
-            <div class="form-group"><label>الانتهاء الحالي</label><input type="text" id="editUserExpiryDisplay" readonly></div>
+            <label class="checkbox-row"><input type="checkbox" id="editUserActivated"><span>✅ مفعّل مدى الحياة (تخطي شاشة التفعيل)</span></label>
+            <div class="form-group"><label>تاريخ انتهاء الفترة التجريبية (3 شهور)</label><input type="text" id="editUserExpiryDisplay" readonly></div>
             <div style="display:flex;gap:8px;margin-top:10px;">
                 <button class="btn" onclick="saveEditedUser()">💾 حفظ التعديل</button>
                 <button class="btn btn-danger" onclick="closeEditUserModal()">إلغاء</button>
@@ -258,10 +240,11 @@
             <div class="form-group"><label>البريد الإلكتروني أو رقم التليفون</label><input type="text" id="loginIdentifier" placeholder="example@mail.com أو 010xxxxxxxx"></div>
             <div class="form-group"><label>كلمة السر</label><input type="password" id="loginPass" placeholder="أدخل كلمة السر"></div>
             <button class="btn" onclick="login()">دخول</button>
-            <div class="toggle-link" onclick="toggleAuth('register')">مستخدم جديد؟ إنشاء حساب (10 فواتير مجانية)</div>
+            <div class="toggle-link" onclick="toggleAuth('register')">مستخدم جديد؟ إنشاء حساب (فترة تجريبية 3 شهور بدون نت)</div>
         </div>
         <div class="auth-box" id="registerForm" style="display:none;">
             <h2>إنشاء حساب جديد</h2>
+            <p style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:12px;">سيعمل البرنامج بالكامل بدون إنترنت على جهازك بعد التسجيل.<br>تُرسل بيانات التسجيل فقط للإدارة لحفظ كود التفعيل الخاص بك.</p>
             <div class="form-group"><label>الاسم بالكامل</label><input type="text" id="regName" placeholder="الاسم بالكامل"></div>
             <div class="form-group"><label>البريد الإلكتروني</label><input type="email" id="regEmail" placeholder="example@mail.com"></div>
             <div class="form-group"><label>رقم التليفون</label><input type="tel" id="regPhone" placeholder="010xxxxxxxx"></div>
@@ -271,26 +254,33 @@
         </div>
     </div>
 
+    <!-- شاشة التفعيل بعد انتهاء الـ 3 شهور -->
     <div id="paywallScreen" class="paywall-screen">
         <div class="paywall-box">
-            <h2 style="color:var(--danger);margin-bottom:6px;">🔒 انتهت الصلاحية أو حد الفواتير المجانية</h2>
-            <p id="paywallReason" style="font-size:13px;color:var(--muted);margin-bottom:12px;"></p>
-            <p style="font-size:13px;font-weight:bold;margin-bottom:6px;">1. اختر المدة المناسبة:</p>
-            <div class="plan-cards" id="planCards"></div>
-            <div id="depositInfoBox" class="deposit-box" style="display:block; margin-bottom:14px;">
-                <p style="font-size:13px;font-weight:bold;color:var(--primary);">2. قم بتحويل مبلغ (<span id="selectedPlanPriceText">0</span> جنيه) إلى هذا الرقم:</p>
+            <h2 style="color:var(--danger);margin-bottom:8px;text-align:center;">🔒 انتهت الفترة التجريبية (3 شهور)</h2>
+            <p id="paywallReason" style="font-size:13px;color:var(--muted);margin-bottom:14px;text-align:center;line-height:1.7;">
+                لتفعيل البرنامج والاستمرار في العمل بنفس بياناتك المحفوظة على الجهاز مدى الحياة، يرجى التواصل مع الإدارة للحصول على <strong>كود التفعيل الخاص بك</strong>.
+            </p>
+            <div class="deposit-box" style="text-align:center;">
+                <p style="font-size:13px;font-weight:bold;color:var(--primary);">تواصل مع الإدارة للحصول على كود التفعيل:</p>
                 <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0;background:var(--white);padding:10px;border-radius:8px;border:1px solid var(--border);">
-                    <span id="depositNumberText" style="font-size:20px;font-weight:bold;letter-spacing:1px;">01000000000</span>
-                    <button type="button" class="btn btn-sm btn-accent" onclick="copyDepositNumber()">📋 نسخ</button>
+                    <span id="activationAdminPhoneText" style="font-size:20px;font-weight:bold;letter-spacing:1px;direction:ltr;">01000000000</span>
+                    <button type="button" class="btn btn-sm btn-accent" onclick="copyAdminPhone()">📋 نسخ</button>
                 </div>
-                <div class="form-group" style="margin-top:12px;margin-bottom:0;text-align:right;">
-                    <label style="color:var(--text-dark);">3. أدخل الرقم الذي قمت بالتحويل (الإيداع) منه:</label>
-                    <input type="tel" id="senderDepositPhone" placeholder="مثال: 010xxxxxxxx" style="text-align:center;font-size:15px;font-weight:bold;">
-                </div>
+                <button type="button" class="btn btn-success" onclick="openSupportWhatsApp()">💬 مراسلة الإدارة على واتساب</button>
+                <p style="font-size:11px;color:var(--muted);margin-top:8px;">رقم حسابك (أرسله للإدارة): <strong id="activationUserIdDisplay" style="color:var(--text-dark);direction:ltr;display:inline-block;">-</strong></p>
             </div>
-            <button class="btn" onclick="submitSubscriptionRequest()">📤 إرسال طلب الاشتراك للمراجعة</button>
-            <p id="requestStatusText" style="font-size:12px;color:var(--success);font-weight:bold;text-align:center;margin-top:8px;"></p>
-            <div style="display:flex;gap:8px;margin-top:14px;"><button class="btn btn-danger" onclick="logout()">تسجيل الخروج</button></div>
+
+            <div class="form-group" style="margin-top:16px;">
+                <label style="color:var(--text-dark);">أدخل كود التفعيل الذي حصلت عليه من الإدارة:</label>
+                <input type="text" id="activationCodeInput" placeholder="XXXX-XXXX-XXXX" autocomplete="off" style="text-align:center;font-size:17px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;direction:ltr;">
+            </div>
+            <button class="btn" onclick="verifyActivationCode()">🔓 تفعيل البرنامج الآن</button>
+            <p id="activationErrorText" style="font-size:12px;color:var(--danger);font-weight:bold;text-align:center;margin-top:8px;"></p>
+
+            <div style="display:flex;gap:8px;margin-top:14px;">
+                <button class="btn btn-danger" onclick="logout()">تسجيل الخروج</button>
+            </div>
         </div>
     </div>
 
@@ -333,7 +323,7 @@
                 <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
                 <h2 id="pageTitle" style="font-size:17px;">الرئيسية</h2>
                 <div style="display:flex;align-items:center;gap:8px;">
-                    <span id="offlineBadge" class="badge badge-active" style="font-size:10px;">متصل</span>
+                    <span id="offlineBadge" class="badge badge-active" style="font-size:10px;">حفظ محلي</span>
                     <span id="storeNameDisplay" style="font-weight:bold;color:var(--primary);">المحاسبي</span>
                 </div>
             </div>
@@ -487,7 +477,7 @@
                 <div class="page-header"><div class="page-header-right"><button class="back-arrow no-print" onclick="showPage('home')">➔</button><h2>نسخه احتياطية</h2></div></div>
                 <p style="font-size:13px;color:var(--muted);margin-bottom:8px;">المستخدم الحالي: <strong id="backupUserLabel" style="color:var(--primary);">-</strong></p>
                 <div class="backup-grid">
-                    <div class="backup-card"><h3>📥 تنزيل نسخة احتياطية</h3><p>يقوم بتحميل ملف <strong>JSON</strong> يحتوي على كافة بيانات هذا المستخدم فقط.</p><button class="btn" onclick="downloadUserBackup()">⬇️ تحميل النسخة الاحتياطية الآن</button></div>
+                    <div class="backup-card"><h3>📥 تنزيل نسخة احتياطية</h3><p>يقوم بتحميل ملف <strong>JSON</strong> يحتوي على كافة بيانات هذا المستخدم المحفوظة على الجهاز.</p><button class="btn" onclick="downloadUserBackup()">⬇️ تحميل النسخة الاحتياطية الآن</button></div>
                     <div class="backup-card"><h3>📤 استعادة نسخة احتياطية</h3><p>اختر ملف النسخة الاحتياطية (<code>.json</code>) الخاص بهذا المستخدم لاسترجاع جميع بياناته فوراً.</p><div class="form-group"><input type="file" id="restoreBackupFile" accept=".json,application/json"></div><button class="btn btn-warn" onclick="restoreUserBackup()">🔄 استعادة البيانات من الملف</button></div>
                 </div>
             </div>
@@ -726,22 +716,49 @@
             <div class="user-profile"><h3>لوحة الإدارة</h3><p id="adminSideEmail" style="font-size:12px;opacity:.9;"></p></div>
             <ul class="nav-menu">
                 <li class="active" onclick="showAdminPage('dashboard', this)">📊 الإحصائيات</li>
-                <li onclick="openUserModeFromAdmin()">👤 المستخدم</li>
-                <li onclick="showAdminPage('users', this)">👥 المستخدمون</li>
-                <li onclick="showAdminPage('requests', this)">📩 الطلبات</li>
-                <li onclick="showAdminPage('reset', this)">⚙️ إعادة ضبط الحساب</li>
+                <li onclick="openUserModeFromAdmin()">👤 تجربة واجهة المستخدم</li>
+                <li onclick="showAdminPage('users', this)">👥 المستخدمون وأكواد التفعيل</li>
+                <li onclick="showAdminPage('reset', this)">⚙️ رقم الإدارة والواتساب</li>
                 <li onclick="showAdminPage('account', this)">🔐 الحساب</li>
                 <li onclick="logout()" style="color:#fca5a5;">🚪 تسجيل الخروج</li>
             </ul>
         </aside>
         <main class="main-content">
             <div class="top-bar"><button class="menu-toggle" onclick="toggleAdminSidebar()">☰</button><h2 id="adminPageTitle" style="font-size:17px;">لوحة الإحصائيات</h2><button class="btn btn-auto btn-sm" onclick="refreshAdminData()">🔄 تحديث</button></div>
-            <div id="admin-page-dashboard" class="admin-view section-box"><h3 style="margin-bottom:14px;color:var(--primary);">نظرة عامة (اضغط على أي عداد لعرض البيانات)</h3><div class="stat-grid"><div class="stat-card" onclick="openAdminCategory('all')"><small>إجمالي المستخدمين</small><strong id="statTotalUsers">0</strong></div><div class="stat-card warn" onclick="openAdminCategory('pending')"><small>المقدمين على الشراء</small><strong id="statPending">0</strong></div><div class="stat-card success" onclick="openAdminCategory('buyers')"><small>المشترين (المشتركين)</small><strong id="statBuyers">0</strong></div><div class="stat-card danger" onclick="openAdminCategory('expired')"><small>النافز منهم الصلاحية</small><strong id="statExpired">0</strong></div></div></div>
-            <div id="admin-page-category" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2 id="adminCategoryTitle">تفاصيل الفئة</h2></div></div><div class="table-responsive"><table><thead><tr><th>ID</th><th>الاسم</th><th>رقم التليفون</th><th>الإيميل</th><th>الحالة / التفاصيل</th><th>تاريخ البدء / الانتهاء</th></tr></thead><tbody id="table-admin-category"></tbody></table></div></div>
-            <div id="admin-page-users" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>إدارة المستخدمين</h2></div></div><input type="search" class="search-bar" id="search-admin-users" placeholder="🔍 بحث بالـ ID أو الاسم أو الإيميل أو رقم التليفون..."><div class="table-responsive"><table><thead><tr><th>ID</th><th>الاسم</th><th>رقم التليفون</th><th>الإيميل</th><th>الرقم السري</th><th>الحالة</th><th>المدة / الانتهاء</th><th>حالة الأجهزة</th><th>إجراءات</th></tr></thead><tbody id="table-admin-users"></tbody></table></div></div>
-            <div id="admin-page-requests" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>طلبات الاشتراك</h2></div></div><div class="table-responsive"><table><thead><tr><th>المستخدم / الإيميل</th><th>تفاصيل الطلب (المدة)</th><th>السعر</th><th>الرقم المودَع منه</th><th>تاريخ الطلب</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody id="table-sub-requests"></tbody></table></div></div>
-            <div id="admin-page-reset" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>إعادة ضبط الحساب (الأسعار ورقم التحويل والواتساب)</h2></div></div><div class="form-grid"><div class="form-group"><label>سعر الشهر</label><input type="number" id="price1m" step="0.01"></div><div class="form-group"><label>سعر 3 شهور</label><input type="number" id="price3m" step="0.01"></div><div class="form-group"><label>سعر 6 شهور</label><input type="number" id="price6m" step="0.01"></div><div class="form-group"><label>سعر السنة</label><input type="number" id="price12m" step="0.01"></div><div class="form-group"><label>رقم التحويل / الإيداع</label><input type="text" id="adminDepositNumber"></div><div class="form-group"><label>رقم الواتساب (خدمة العملاء)</label><input type="tel" id="adminWhatsappNumber" placeholder="مثال: 2010xxxxxxxx"></div></div><button class="btn btn-auto" onclick="saveAdminPricing()">💾 حفظ الإعدادات</button></div>
-            <div id="admin-page-account" class="admin-view section-box" style="display:none;"><div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>حساب الإدارة</h2></div></div><div class="form-grid"><div class="form-group"><label>البريد الإلكتروني للإدارة</label><input type="email" id="adminAccountEmail"></div><div class="form-group"><label>الرقم السري للإدارة</label><input type="text" id="adminAccountPass"></div></div><button class="btn btn-auto" onclick="saveAdminAccount()">💾 تحديث بيانات الإدارة</button></div>
+            <div id="admin-page-dashboard" class="admin-view section-box">
+                <h3 style="margin-bottom:14px;color:var(--primary);">نظرة عامة (اضغط على أي عداد لعرض البيانات)</h3>
+                <div class="stat-grid">
+                    <div class="stat-card" onclick="openAdminCategory('all')"><small>إجمالي المسجلين</small><strong id="statTotalUsers">0</strong></div>
+                    <div class="stat-card success" onclick="openAdminCategory('activated')"><small>المفعّلين مدى الحياة</small><strong id="statBuyers">0</strong></div>
+                    <div class="stat-card warn" onclick="openAdminCategory('trial')"><small>في الفترة التجريبية</small><strong id="statPending">0</strong></div>
+                    <div class="stat-card danger" onclick="openAdminCategory('expired')"><small>منتهي التجربة (3 شهور)</small><strong id="statExpired">0</strong></div>
+                </div>
+            </div>
+            <div id="admin-page-category" class="admin-view section-box" style="display:none;">
+                <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2 id="adminCategoryTitle">تفاصيل الفئة</h2></div></div>
+                <div class="table-responsive"><table><thead><tr><th>ID</th><th>الاسم</th><th>رقم التليفون</th><th>الإيميل</th><th>كود التفعيل</th><th>الحالة / الانتهاء</th></tr></thead><tbody id="table-admin-category"></tbody></table></div>
+            </div>
+            <div id="admin-page-users" class="admin-view section-box" style="display:none;">
+                <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>إدارة المستخدمين وأكواد التفعيل</h2></div></div>
+                <input type="search" class="search-bar" id="search-admin-users" placeholder="🔍 بحث بالـ ID أو الاسم أو الإيميل أو رقم التليفون أو كود التفعيل...">
+                <div class="table-responsive"><table><thead><tr><th>ID</th><th>الاسم</th><th>رقم التليفون</th><th>الإيميل</th><th>تاريخ التسجيل</th><th>🔑 كود التفعيل</th><th>الحالة / التجربة</th><th>إجراءات</th></tr></thead><tbody id="table-admin-users"></tbody></table></div>
+            </div>
+            <div id="admin-page-reset" class="admin-view section-box" style="display:none;">
+                <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>إعدادات رقم الإدارة والواتساب</h2></div></div>
+                <div class="form-grid">
+                    <div class="form-group"><label>رقم الإدارة (يظهر في شاشة التفعيل)</label><input type="text" id="adminDepositNumber" placeholder="مثال: 01000000000"></div>
+                    <div class="form-group"><label>رقم الواتساب (خدمة العملاء)</label><input type="tel" id="adminWhatsappNumber" placeholder="مثال: 2010xxxxxxxx"></div>
+                </div>
+                <button class="btn btn-auto" onclick="saveAdminPricing()">💾 حفظ الإعدادات</button>
+            </div>
+            <div id="admin-page-account" class="admin-view section-box" style="display:none;">
+                <div class="page-header"><div class="page-header-right"><button class="back-arrow" onclick="showAdminPage('dashboard')">➔</button><h2>حساب الإدارة</h2></div></div>
+                <div class="form-grid">
+                    <div class="form-group"><label>البريد الإلكتروني للإدارة</label><input type="email" id="adminAccountEmail"></div>
+                    <div class="form-group"><label>الرقم السري للإدارة</label><input type="text" id="adminAccountPass"></div>
+                </div>
+                <button class="btn btn-auto" onclick="saveAdminAccount()">💾 تحديث بيانات الإدارة</button>
+            </div>
         </main>
     </div>
 
@@ -753,15 +770,13 @@
             let deferredPrompt = null;
             window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; const btn = document.getElementById('installPwaNav'); if (btn) btn.style.display = 'flex'; });
             window.installPWA = async () => { if (!deferredPrompt) return alert('لتثبيت التطبيق: من قائمة المتصفح اختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".'); deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; const btn = document.getElementById('installPwaNav'); if (btn) btn.style.display = 'none'; };
-            const updateOnlineStatus = () => { const b = document.getElementById('offlineBadge'); if (!b) return; b.innerText = navigator.onLine ? 'متصل' : 'بدون نت'; b.className = navigator.onLine ? 'badge badge-active' : 'badge badge-pending'; };
-            window.addEventListener('online', updateOnlineStatus); window.addEventListener('offline', updateOnlineStatus); window.addEventListener('load', updateOnlineStatus);
         })();
     </script>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-        import { getDatabase, ref, set, get, push, update, remove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+        import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+        import { getDatabase, ref, set, get, update, remove } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAaOqgB3MGIxtq-nTFWA0aAgd2_hg9AyYU",
@@ -773,46 +788,305 @@
             appId: "1:197085086703:web:f1e6621d5d2a0e5261ec1a",
             measurementId: "G-J5XR03SDTL"
         };
+
         const SESSION_KEY = 'accSession', DEVICE_ID_KEY = 'accDeviceId';
-        const MAX_ALLOWED_DEVICES = 2;
-        const DEFAULT_FREE_INVOICES = 10;
+        const TRIAL_DAYS = 90; // 3 شهور تجربة مجانية
+
         let auth = null, rtdb = null, rtdbReady = false;
         if (firebaseConfig.apiKey) {
             const app = initializeApp(firebaseConfig);
-            auth = getAuth(app); rtdb = getDatabase(app); rtdbReady = true;
-            setPersistence(auth, browserLocalPersistence).catch(() => {});
+            auth = getAuth(app);
+            rtdb = getDatabase(app);
+            rtdbReady = true;
         }
-        function getDeviceId() { let d = localStorage.getItem(DEVICE_ID_KEY); if (!d) { d = 'DEV-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); localStorage.setItem(DEVICE_ID_KEY, d); } return d; }
 
-        function normalizeUserDevices(u) {
-            if (!u) return [];
-            let list = Array.isArray(u.activeDevices) ? [...u.activeDevices] : [];
-            if (!list.length && u.activeDeviceId) list = [{ id: u.activeDeviceId, lastSeen: Date.now() }];
-            const map = new Map();
-            list.forEach(item => { const id = typeof item === 'string' ? item : item?.id; if (!id) return; const lastSeen = typeof item === 'object' && item?.lastSeen ? item.lastSeen : Date.now(); if (!map.has(id) || map.get(id).lastSeen < lastSeen) map.set(id, { id, lastSeen }); });
-            return [...map.values()].slice(-(Number(u.maxDevices) || MAX_ALLOWED_DEVICES));
+        function getDeviceId() {
+            let d = localStorage.getItem(DEVICE_ID_KEY);
+            if (!d) {
+                d = 'DEV-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+                localStorage.setItem(DEVICE_ID_KEY, d);
+            }
+            return d;
         }
-        function registerDeviceForUser(u, deviceId) {
-            const maxDevices = Number(u.maxDevices) || MAX_ALLOWED_DEVICES, devices = normalizeUserDevices(u);
-            if (devices.some(d => d.id === deviceId)) { const updated = devices.map(d => d.id === deviceId ? { id: deviceId, lastSeen: Date.now() } : d); u.activeDevices = updated; u.activeDeviceId = updated[updated.length - 1]?.id || deviceId; return { allowed: true, devices: updated, maxDevices }; }
-            if (devices.length >= maxDevices) return { allowed: false, devices, maxDevices };
-            const updated = [...devices, { id: deviceId, lastSeen: Date.now() }]; u.activeDevices = updated; u.activeDeviceId = updated[updated.length - 1]?.id || deviceId; return { allowed: true, devices: updated, maxDevices };
-        }
-        function getDefaultUnits() { return [{ name: 'قطعة', subName: 'قطعة', factor: 1 }, { name: 'كرتونة (12)', subName: 'قطعة', factor: 12 }, { name: 'علبة (24)', subName: 'قطعة', factor: 24 }, { name: 'شيكارة (50)', subName: 'كيلو', factor: 50 }]; }
-        function createEmptyDb() { return { customers: [], suppliers: [], employees: [], employeeTx: [], items: [], invoices: [], transactions: [], vouchers: [], quickEntries: [], itemTypes: ['عام', 'منظفات', 'ورقيات', 'مستحضرات'], unitDefs: getDefaultUnits(), baseData: { capital: 0, defaultDiscount: 0 }, settings: { storeName: 'المحاسبي', subtitle: 'فاتورة بيع منسقة وشاملة المخازن', phones: '', invoiceFooter: 'شكراً لتعاملكم معنا ✨ أهلاً بكم في المحاسبي', wipePin: '1234', darkMode: false, logoDataUrl: '', bgDataUrl: '' } }; }
-        function generateDisplayUserId(uid) { return 'USR-' + String(uid || Date.now()).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-6); }
 
-        let adminConfig = JSON.parse(localStorage.getItem('accAdminConfig')) || { adminEmail: 'Mohmedtay1111@gmail.com', adminPass: '191991', prices: { '1m': 100, '3m': 270, '6m': 500, '12m': 900 }, depositNumber: '01000000000', whatsappNumber: '201000000000', requests: [] };
+        function generateActivationCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            const part = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+            return `${part()}-${part()}-${part()}`;
+        }
+
+        function generateDisplayUserId(uid) {
+            return 'USR-' + String(uid || Date.now()).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-6);
+        }
+
+        function getDefaultUnits() {
+            return [
+                { name: 'قطعة', subName: 'قطعة', factor: 1 },
+                { name: 'كرتونة (12)', subName: 'قطعة', factor: 12 },
+                { name: 'علبة (24)', subName: 'قطعة', factor: 24 },
+                { name: 'شيكارة (50)', subName: 'كيلو', factor: 50 }
+            ];
+        }
+
+        function createEmptyDb() {
+            return {
+                customers: [], suppliers: [], employees: [], employeeTx: [],
+                items: [], invoices: [], transactions: [], vouchers: [], quickEntries: [],
+                itemTypes: ['عام', 'منظفات', 'ورقيات', 'مستحضرات'],
+                unitDefs: getDefaultUnits(),
+                baseData: { capital: 0, defaultDiscount: 0 },
+                settings: {
+                    storeName: 'المحاسبي',
+                    subtitle: 'فاتورة بيع منسقة وشاملة المخازن',
+                    phones: '',
+                    invoiceFooter: 'شكراً لتعاملكم معنا ✨ أهلاً بكم في المحاسبي',
+                    wipePin: '1234',
+                    darkMode: false,
+                    logoDataUrl: '',
+                    bgDataUrl: ''
+                }
+            };
+        }
+
+        let adminConfig = JSON.parse(localStorage.getItem('accAdminConfig')) || {
+            adminEmail: 'Mohmedtay1111@gmail.com',
+            adminPass: '191991',
+            depositNumber: '01000000000',
+            whatsappNumber: '201000000000'
+        };
         let allUsersCache = JSON.parse(localStorage.getItem('accAllUsers')) || [];
-        let currentUser = null, isAdminSession = false, selectedPlanKey = '1m', currentInvoiceMode = 'sale', draftLines = [], lastViewedInvoice = null, invoiceDirHandle = null, editingInvoiceNumber = null;
+        let currentUser = null, isAdminSession = false, currentInvoiceMode = 'sale', draftLines = [], lastViewedInvoice = null, invoiceDirHandle = null, editingInvoiceNumber = null;
         let db = createEmptyDb();
         let activeReportTab = 'trial', activeEmpSubTab = 'payroll';
         let html5QrScanner = null, activeScanTargetId = null;
         let quickEntryMode = 'sale';
-        const planLabels = { '1m': 'شهر', '3m': '3 شهور', '6m': '6 شهور', '12m': 'سنة' };
 
-        function normalizeSearchText(val) { return String(val || '').toLowerCase().replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(); }
-        function matchesSearch(query, ...fields) { const q = normalizeSearchText(query); if (!q) return true; const tokens = q.split(' '), hay = normalizeSearchText(fields.join(' ')); return tokens.every(tok => hay.includes(tok)); }
+        function normalizeSearchText(val) {
+            return String(val || '').toLowerCase().replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+        }
+        function matchesSearch(query, ...fields) {
+            const q = normalizeSearchText(query);
+            if (!q) return true;
+            const tokens = q.split(' '), hay = normalizeSearchText(fields.join(' '));
+            return tokens.every(tok => hay.includes(tok));
+        }
+
+        window.copyTextValue = (val, msg = '✅ تم النسخ') => {
+            const txt = String(val || '').trim();
+            if (!txt) return;
+            if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(() => alert(msg + ': ' + txt)).catch(() => fallbackCopy(txt, msg));
+            else fallbackCopy(txt, msg);
+        };
+        function fallbackCopy(text, msg) {
+            const inp = document.createElement('input'); inp.value = text;
+            document.body.appendChild(inp); inp.select(); document.execCommand('copy'); document.body.removeChild(inp);
+            alert(msg + ': ' + text);
+        }
+        window.copyAdminPhone = () => window.copyTextValue(adminConfig.depositNumber || '', '✅ تم نسخ رقم الإدارة');
+
+        // ======== التحقق من الترخيص (محلياً بالكامل بدون إنترنت) ========
+        function checkLicense(u) {
+            if (!u) return { ok: false, reason: 'يرجى تسجيل الدخول أولاً.' };
+            if (u.isAdminView) return { ok: true };
+            if (u.status === 'disabled') return { ok: false, reason: 'تم تعطيل حسابك من قِبل الإدارة.' };
+            if (u.isActivated || u.unlimitedAccess) return { ok: true };
+            if (u.expiresAt && new Date() > new Date(u.expiresAt)) {
+                return { ok: false, reason: 'انتهت الفترة التجريبية (3 شهور). تواصل مع الإدارة للحصول على كود التفعيل وإدخاله بالأسفل ليعمل البرنامج بنفس بياناتك.' };
+            }
+            return { ok: true };
+        }
+
+        function isExpiredUser(u) {
+            if (u.isActivated || u.unlimitedAccess || u.status === 'disabled') return false;
+            return !!(u.expiresAt && new Date() > new Date(u.expiresAt));
+        }
+
+        function formatUserExpiry(u) {
+            if (u.isActivated || u.unlimitedAccess) return '<span class="badge badge-unlimited">مفعّل مدى الحياة</span>';
+            if (!u.expiresAt) return '<span class="badge badge-active">مفتوح</span>';
+            const expDate = new Date(u.expiresAt), diffDays = Math.ceil((expDate - new Date()) / 86400000), label = expDate.toLocaleDateString('ar-EG');
+            return diffDays > 0 ? `<span class="badge badge-pending">تجريبي (${diffDays} يوم)</span><br><small>${label}</small>` : `<span class="badge badge-disabled">منتهي (${label})</span>`;
+        }
+
+        function updateSideLicenseText() {
+            const licEl = document.getElementById('sideLicense');
+            if (!licEl || !currentUser) return;
+            if (currentUser.isActivated || currentUser.unlimitedAccess) {
+                licEl.innerText = '✅ نسخة مفعّلة مدى الحياة (بدون نت)';
+            } else if (currentUser.expiresAt) {
+                const diffDays = Math.max(0, Math.ceil((new Date(currentUser.expiresAt) - new Date()) / 86400000));
+                licEl.innerText = `فترة تجريبية: متبقي ${diffDays} يوم`;
+            } else {
+                licEl.innerText = 'يعمل بدون إنترنت';
+            }
+        }
+
+        // ======== تفعيل البرنامج بالكود (بدون إنترنت) ========
+        window.verifyActivationCode = () => {
+            if (!currentUser) return;
+            const entered = (document.getElementById('activationCodeInput')?.value || '').trim().toUpperCase();
+            const errEl = document.getElementById('activationErrorText');
+            if (!entered) { if (errEl) errEl.innerText = 'أدخل كود التفعيل أولاً.'; return; }
+
+            const expected = String(currentUser.activationCode || '').trim().toUpperCase();
+            if (!expected || entered !== expected) {
+                if (errEl) errEl.innerText = '❌ كود التفعيل غير صحيح. تأكد من الكود الذي أرسلته الإدارة.';
+                return;
+            }
+
+            currentUser.isActivated = true;
+            currentUser.isSubscribed = true;
+            currentUser.unlimitedAccess = true;
+            currentUser.activatedAt = new Date().toISOString();
+
+            // حفظ التفعيل محلياً على الجهاز فوراً
+            const localSaved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null') || { data: db };
+            localSaved.profile = currentUser;
+            localSaved.updatedAt = Date.now();
+            localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify(localSaved));
+
+            const idx = allUsersCache.findIndex(u => u.uid === currentUser.uid);
+            if (idx >= 0) { allUsersCache[idx] = { ...allUsersCache[idx], ...currentUser }; localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); }
+
+            if (errEl) errEl.innerText = '';
+            alert('✅ تم تفعيل البرنامج بنجاح مدى الحياة! جميع بياناتك كما هي.');
+            openUserApp();
+        };
+
+        // ======== حفظ البيانات محلياً فقط على الجهاز (بدون إرسال أي بيانات شغل للإدارة) ========
+        function getLocalImagesKey(uid) { return 'accImages_' + (uid || currentUser?.uid || 'guest'); }
+        function loadLocalImages(uid) { try { return JSON.parse(localStorage.getItem(getLocalImagesKey(uid)) || '{}') || {}; } catch { return {}; } }
+        function saveLocalImages(uid, imgs) { localStorage.setItem(getLocalImagesKey(uid), JSON.stringify({ logoDataUrl: imgs?.logoDataUrl || '', bgDataUrl: imgs?.bgDataUrl || '' })); }
+
+        function applyVisualSettings() {
+            const localImgs = loadLocalImages(currentUser?.uid);
+            const logo = localImgs.logoDataUrl || db.settings.logoDataUrl || '';
+            const bg = localImgs.bgDataUrl || db.settings.bgDataUrl || '';
+            db.settings.logoDataUrl = logo; db.settings.bgDataUrl = bg;
+            const sl = document.getElementById('sideLogo'), pl = document.getElementById('previewLogo'), pb = document.getElementById('previewBg');
+            if (sl) { sl.src = logo; sl.style.display = logo ? 'block' : 'none'; }
+            if (pl) { pl.src = logo; pl.style.display = logo ? 'inline-block' : 'none'; }
+            if (pb) { pb.src = bg; pb.style.display = bg ? 'inline-block' : 'none'; }
+            document.body.style.backgroundImage = bg ? `url('${bg}')` : '';
+        }
+
+        window.handleImageUpload = (ev, type) => {
+            const f = ev.target.files?.[0]; if (!f) return;
+            const r = new FileReader();
+            r.onload = e => {
+                const imgs = loadLocalImages(currentUser?.uid);
+                if (type === 'logo') imgs.logoDataUrl = e.target.result; else imgs.bgDataUrl = e.target.result;
+                saveLocalImages(currentUser?.uid, imgs);
+                db.settings.logoDataUrl = imgs.logoDataUrl || ''; db.settings.bgDataUrl = imgs.bgDataUrl || '';
+                applyVisualSettings();
+                saveUserState();
+            };
+            r.readAsDataURL(f);
+        };
+        window.clearProgramImage = type => {
+            const imgs = loadLocalImages(currentUser?.uid);
+            if (type === 'logo') imgs.logoDataUrl = ''; else imgs.bgDataUrl = '';
+            saveLocalImages(currentUser?.uid, imgs);
+            db.settings.logoDataUrl = imgs.logoDataUrl || ''; db.settings.bgDataUrl = imgs.bgDataUrl || '';
+            applyVisualSettings();
+            saveUserState();
+        };
+
+        async function saveUserState() {
+            if (!currentUser) return;
+            const now = Date.now();
+            currentUser.lastUpdated = now;
+            saveLocalImages(currentUser.uid, { logoDataUrl: db.settings?.logoDataUrl || '', bgDataUrl: db.settings?.bgDataUrl || '' });
+            localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify({ profile: currentUser, data: db, updatedAt: now }));
+            const idx = allUsersCache.findIndex(u => u.uid === currentUser.uid);
+            if (idx >= 0) allUsersCache[idx] = { ...allUsersCache[idx], ...currentUser };
+            else allUsersCache.push({ ...currentUser });
+            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
+        }
+
+        // ======== مزامنة بيانات الإدارة فقط (التسجيل وكود التفعيل ورقم التواصل) ========
+        async function loadAdminData() {
+            if (rtdbReady && navigator.onLine) {
+                try {
+                    const snap = await get(ref(rtdb, 'system/adminConfig'));
+                    if (snap.exists()) adminConfig = { ...adminConfig, ...snap.val() };
+                    const idxSnap = await get(ref(rtdb, 'users_index'));
+                    if (idxSnap.exists()) {
+                        allUsersCache = Object.entries(idxSnap.val()).map(([uid, v]) => ({ uid, ...(v || {}) }));
+                    }
+                    localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig));
+                    localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
+                } catch (e) {}
+            }
+        }
+
+        async function saveAdminConfigToCloud() {
+            localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig));
+            if (rtdbReady && navigator.onLine) {
+                try {
+                    await set(ref(rtdb, 'system/adminConfig'), {
+                        adminEmail: adminConfig.adminEmail,
+                        adminPass: adminConfig.adminPass,
+                        depositNumber: adminConfig.depositNumber,
+                        whatsappNumber: adminConfig.whatsappNumber || ''
+                    });
+                } catch (e) {}
+            }
+        }
+
+        // إرسال بيانات التسجيل الشخصية + كود التفعيل فقط للإدارة عند إنشاء الحساب
+        async function sendRegistrationOnlyToAdmin(profile) {
+            if (!rtdbReady || !navigator.onLine) return;
+            const regPayload = {
+                uid: profile.uid,
+                id: profile.id,
+                name: profile.name,
+                email: profile.email,
+                phone: profile.phone,
+                password: profile.password,
+                deviceId: profile.deviceId || getDeviceId(),
+                activationCode: profile.activationCode,
+                status: profile.status || 'active',
+                startDate: profile.startDate,
+                expiresAt: profile.expiresAt,
+                isActivated: !!profile.isActivated,
+                createdAt: Date.now()
+            };
+            try {
+                await set(ref(rtdb, `users_index/${profile.uid}`), regPayload);
+            } catch (e) {}
+        }
+
+        async function persistUserProfileAdminOnly(u) {
+            if (!u || !u.uid) return;
+            u.updatedAt = Date.now();
+            const idx = allUsersCache.findIndex(x => x.uid === u.uid);
+            if (idx >= 0) allUsersCache[idx] = { ...allUsersCache[idx], ...u };
+            else allUsersCache.push({ ...u });
+            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
+
+            const saved = JSON.parse(localStorage.getItem('accUser_' + u.uid) || 'null');
+            if (saved) { saved.profile = { ...(saved.profile || {}), ...u }; localStorage.setItem('accUser_' + u.uid, JSON.stringify(saved)); }
+
+            if (rtdbReady && navigator.onLine) {
+                try {
+                    await update(ref(rtdb, `users_index/${u.uid}`), {
+                        name: u.name || '',
+                        phone: u.phone || '',
+                        email: u.email || '',
+                        password: u.password || '',
+                        status: u.status || 'active',
+                        isActivated: !!u.isActivated,
+                        unlimitedAccess: !!u.unlimitedAccess,
+                        activationCode: u.activationCode || '',
+                        expiresAt: u.expiresAt ?? null,
+                        updatedAt: u.updatedAt
+                    });
+                } catch (e) {}
+            }
+        }
+
+        // ======== الوحدات والأصناف والمخزن ========
         function getItemFactor(it) { return Math.max(1, Number(it?.unitFactor) || 1); }
         function getItemStockPieces(it) { if (it && it.qtyPieces !== undefined) return Number(it.qtyPieces) || 0; return (Number(it?.qty) || 0) * getItemFactor(it); }
         function formatStockDetail(it) {
@@ -872,40 +1146,16 @@
                 id: 'QE-' + Date.now().toString().slice(-6),
                 date: new Date().toISOString().slice(0, 10),
                 time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-                mode: quickEntryMode,
-                itemId: it.id,
-                itemName: it.name,
-                unitMode,
-                unitLabel,
-                pieces,
-                qty,
-                price,
-                total,
-                cogs,
-                notes
+                mode: quickEntryMode, itemId: it.id, itemName: it.name, unitMode, unitLabel, pieces, qty, price, total, cogs, notes
             };
-            if (quickEntryMode === 'sale') {
-                it.qtyPieces = getItemStockPieces(it) - pieces;
-                it.soldPieces = (Number(it.soldPieces) || 0) + pieces;
-            } else {
-                it.qtyPieces = getItemStockPieces(it) + pieces;
-                it.purchasedPieces = (Number(it.purchasedPieces) || 0) + pieces;
-            }
-            db.transactions.push({
-                type: quickEntryMode === 'sale' ? 'بيع سريع' : 'شراء سريع',
-                desc: `${entry.id} - ${it.name} (${qty} ${unitLabel})`,
-                amount: total,
-                direction: quickEntryMode === 'sale' ? 'in' : 'out',
-                date: entry.date
-            });
+            if (quickEntryMode === 'sale') { it.qtyPieces = getItemStockPieces(it) - pieces; it.soldPieces = (Number(it.soldPieces) || 0) + pieces; }
+            else { it.qtyPieces = getItemStockPieces(it) + pieces; it.purchasedPieces = (Number(it.purchasedPieces) || 0) + pieces; }
+            db.transactions.push({ type: quickEntryMode === 'sale' ? 'بيع سريع' : 'شراء سريع', desc: `${entry.id} - ${it.name} (${qty} ${unitLabel})`, amount: total, direction: quickEntryMode === 'sale' ? 'in' : 'out', date: entry.date });
             if (!Array.isArray(db.quickEntries)) db.quickEntries = [];
             db.quickEntries.unshift(entry);
             await saveUserState();
-            document.getElementById('qeQty').value = 1;
-            document.getElementById('qeNotes').value = '';
-            populateQuickEntrySelect();
-            renderQuickEntriesTable();
-            renderTables();
+            document.getElementById('qeQty').value = 1; document.getElementById('qeNotes').value = '';
+            populateQuickEntrySelect(); renderQuickEntriesTable(); renderTables();
             if (document.getElementById('page-reports')?.style.display !== 'none') renderReports();
         };
         window.deleteQuickEntry = async (id) => {
@@ -914,10 +1164,7 @@
             if (it) { if (e.mode === 'sale') { it.qtyPieces = getItemStockPieces(it) + (Number(e.pieces) || 0); it.soldPieces = Math.max(0, (Number(it.soldPieces) || 0) - (Number(e.pieces) || 0)); } else { it.qtyPieces = getItemStockPieces(it) - (Number(e.pieces) || 0); it.purchasedPieces = Math.max(0, (Number(it.purchasedPieces) || 0) - (Number(e.pieces) || 0)); } }
             const tIdx = db.transactions.findIndex(t => (t.desc || '').startsWith(e.id + ' ')); if (tIdx >= 0) db.transactions.splice(tIdx, 1);
             db.quickEntries.splice(idx, 1);
-            await saveUserState();
-            populateQuickEntrySelect();
-            renderQuickEntriesTable();
-            renderTables();
+            await saveUserState(); populateQuickEntrySelect(); renderQuickEntriesTable(); renderTables();
             if (document.getElementById('page-reports')?.style.display !== 'none') renderReports();
         };
         window.clearQuickHistory = async () => { if (!(db.quickEntries || []).length || !confirm('مسح سجل العرض فقط؟')) return; db.quickEntries = []; await saveUserState(); renderQuickEntriesTable(); };
@@ -946,7 +1193,7 @@
         }
         window.closeBarcodeScanner = () => { document.getElementById('barcodeScannerModal').style.display = 'none'; if (html5QrScanner) html5QrScanner.stop().catch(() => {}).finally(() => { html5QrScanner.clear(); html5QrScanner = null; }); };
 
-        // ======== إدارة الوحدات ========
+        // ======== إدارة الوحدات والبحث الفوري ========
         window.saveUnitDef = () => {
             const name = document.getElementById('unitMajorName').value.trim(), subName = document.getElementById('unitSubName').value.trim() || 'قطعة', factor = Math.max(1, parseInt(document.getElementById('unitFactor').value, 10) || 1), idx = +document.getElementById('unitEditIndex').value;
             if (!name) return alert('أدخل اسم الوحدة الكبرى');
@@ -979,233 +1226,7 @@
 
         function saveSession(role, uid, isAdminView = false) { localStorage.setItem(SESSION_KEY, JSON.stringify({ role, uid, isAdminView, deviceId: getDeviceId(), savedAt: Date.now() })); }
         function clearSession() { localStorage.removeItem(SESSION_KEY); }
-        function ensureUserIds() { let changed = false; allUsersCache.forEach(u => { if (!u.id) { u.id = generateDisplayUserId(u.uid); changed = true; } }); if (changed) localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); }
 
-        async function loadAdminData() {
-            if (rtdbReady && navigator.onLine) {
-                try {
-                    const snap = await get(ref(rtdb, 'system/adminConfig'));
-                    if (snap.exists()) adminConfig = { ...adminConfig, ...snap.val() };
-
-                    const reqSnap = await get(ref(rtdb, 'subscription_requests'));
-                    adminConfig.requests = reqSnap.exists()
-                        ? Object.entries(reqSnap.val()).map(([key, v]) => ({ key, ...v })).reverse()
-                        : [];
-
-                    // قراءة الفهرس الخفيف فقط بدل تنزيل users/{uid} بكل فواتيرها
-                    const idxSnap = await get(ref(rtdb, 'users_index'));
-                    if (idxSnap.exists()) {
-                        allUsersCache = Object.entries(idxSnap.val()).map(([uid, v]) => ({ uid, ...(v || {}) }));
-                    } else {
-                        // توافق خلفي مؤقت إذا لم يكن users_index موجوداً بعد
-                        const usersSnap = await get(ref(rtdb, 'users'));
-                        allUsersCache = usersSnap.exists()
-                            ? Object.entries(usersSnap.val()).map(([uid, v]) => ({
-                                uid,
-                                ...(v?.profile || {}),
-                                counts: {
-                                    invoices: Array.isArray(v?.data?.invoices) ? v.data.invoices.length : 0
-                                }
-                            }))
-                            : [];
-                    }
-
-                    localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig));
-                    localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
-                } catch (e) {}
-            }
-            ensureUserIds();
-        }
-
-        async function saveAdminConfigToCloud() { localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); if (rtdbReady && navigator.onLine) { try { await set(ref(rtdb, 'system/adminConfig'), { adminEmail: adminConfig.adminEmail, adminPass: adminConfig.adminPass, prices: adminConfig.prices, depositNumber: adminConfig.depositNumber, whatsappNumber: adminConfig.whatsappNumber || '' }); } catch (e) {} } }
-
-        // ======== دوال فصل الصور عن السحابة ========
-        function stripImagesForCloud(dataObj) {
-            const src = dataObj || {};
-            const settings = { ...(src.settings || {}) };
-            delete settings.logoDataUrl;
-            delete settings.bgDataUrl;
-            return { ...src, settings };
-        }
-
-        function buildCompactUserIndex(profile, dataObj) {
-            const p = profile || {};
-            const d = dataObj || {};
-            return {
-                uid: p.uid || '',
-                id: p.id || '',
-                name: p.name || '',
-                email: p.email || '',
-                phone: p.phone || '',
-                status: p.status || 'active',
-                startDate: p.startDate || '',
-                invoicesUsed: Number(p.invoicesUsed || 0),
-                maxFreeInvoices: Number(p.maxFreeInvoices ?? DEFAULT_FREE_INVOICES),
-                isSubscribed: !!p.isSubscribed,
-                unlimitedAccess: !!p.unlimitedAccess,
-                expiresAt: p.expiresAt ?? null,
-                maxDevices: Number(p.maxDevices ?? MAX_ALLOWED_DEVICES),
-                activeDevices: Array.isArray(p.activeDevices) ? p.activeDevices : [],
-                activeDeviceId: p.activeDeviceId || null,
-                counts: {
-                    invoices: Array.isArray(d.invoices) ? d.invoices.length : 0,
-                    items: Array.isArray(d.items) ? d.items.length : 0,
-                    customers: Array.isArray(d.customers) ? d.customers.length : 0
-                },
-                updatedAt: p.updatedAt || Date.now()
-            };
-        }
-
-        function getLocalImagesKey(uid) {
-            return 'accImages_' + (uid || currentUser?.uid || 'guest');
-        }
-
-        function loadLocalImages(uid) {
-            try {
-                return JSON.parse(localStorage.getItem(getLocalImagesKey(uid)) || '{}') || {};
-            } catch {
-                return {};
-            }
-        }
-
-        function saveLocalImages(uid, imgs) {
-            localStorage.setItem(getLocalImagesKey(uid), JSON.stringify({
-                logoDataUrl: imgs?.logoDataUrl || '',
-                bgDataUrl: imgs?.bgDataUrl || ''
-            }));
-        }
-
-        function applyVisualSettings() {
-            const localImgs = loadLocalImages(currentUser?.uid);
-            const logo = localImgs.logoDataUrl || db.settings.logoDataUrl || '';
-            const bg = localImgs.bgDataUrl || db.settings.bgDataUrl || '';
-            db.settings.logoDataUrl = logo;
-            db.settings.bgDataUrl = bg;
-
-            const sl = document.getElementById('sideLogo');
-            const pl = document.getElementById('previewLogo');
-            const pb = document.getElementById('previewBg');
-            if (sl) { sl.src = logo; sl.style.display = logo ? 'block' : 'none'; }
-            if (pl) { pl.src = logo; pl.style.display = logo ? 'inline-block' : 'none'; }
-            if (pb) { pb.src = bg; pb.style.display = bg ? 'inline-block' : 'none'; }
-            document.body.style.backgroundImage = bg ? `url('${bg}')` : '';
-        }
-
-        window.handleImageUpload = (ev, type) => {
-            const f = ev.target.files?.[0];
-            if (!f) return;
-            const r = new FileReader();
-            r.onload = e => {
-                const imgs = loadLocalImages(currentUser?.uid);
-                if (type === 'logo') imgs.logoDataUrl = e.target.result;
-                else imgs.bgDataUrl = e.target.result;
-                saveLocalImages(currentUser?.uid, imgs);
-                db.settings.logoDataUrl = imgs.logoDataUrl || '';
-                db.settings.bgDataUrl = imgs.bgDataUrl || '';
-                applyVisualSettings();
-                // حفظ محلي فقط بدون إجبار Firebase على رفع الصورة
-                if (currentUser) {
-                    const saved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null') || {};
-                    saved.profile = currentUser;
-                    saved.data = db;
-                    saved.updatedAt = Date.now();
-                    localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify(saved));
-                }
-            };
-            r.readAsDataURL(f);
-        };
-
-        window.clearProgramImage = type => {
-            const imgs = loadLocalImages(currentUser?.uid);
-            if (type === 'logo') imgs.logoDataUrl = '';
-            else imgs.bgDataUrl = '';
-            saveLocalImages(currentUser?.uid, imgs);
-            db.settings.logoDataUrl = imgs.logoDataUrl || '';
-            db.settings.bgDataUrl = imgs.bgDataUrl || '';
-            applyVisualSettings();
-        };
-
-        async function saveUserState() {
-            if (!currentUser) return;
-            const now = Date.now();
-            currentUser.lastUpdated = now;
-
-            // الاحتفاظ بالصور محلياً فقط
-            saveLocalImages(currentUser.uid, {
-                logoDataUrl: db.settings?.logoDataUrl || '',
-                bgDataUrl: db.settings?.bgDataUrl || ''
-            });
-
-            const localPayload = { profile: currentUser, data: db, updatedAt: now };
-            localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify(localPayload));
-
-            const compactIndex = buildCompactUserIndex(currentUser, db);
-            const idx = allUsersCache.findIndex(u => u.uid === currentUser.uid);
-            if (idx >= 0) allUsersCache[idx] = { ...allUsersCache[idx], ...compactIndex };
-            else allUsersCache.push(compactIndex);
-            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
-
-            const cloudPayload = {
-                profile: currentUser,
-                data: stripImagesForCloud(db),
-                updatedAt: now
-            };
-
-            if (rtdbReady && navigator.onLine) {
-                try {
-                    await set(ref(rtdb, `users/${currentUser.uid}`), cloudPayload);
-                    await set(ref(rtdb, `users_index/${currentUser.uid}`), compactIndex);
-                    localStorage.removeItem('accPendingSync_' + currentUser.uid);
-                } catch (e) {
-                    localStorage.setItem('accPendingSync_' + currentUser.uid, '1');
-                }
-            } else {
-                localStorage.setItem('accPendingSync_' + currentUser.uid, '1');
-            }
-        }
-
-        async function syncPendingOfflineData() {
-            if (!rtdbReady || !navigator.onLine || !currentUser || isAdminSession) return;
-            if (localStorage.getItem('accPendingSync_' + currentUser.uid) === '1') {
-                const saved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null');
-                if (saved && saved.data) {
-                    try {
-                        const cloudPayload = {
-                            profile: saved.profile || currentUser,
-                            data: stripImagesForCloud(saved.data),
-                            updatedAt: saved.updatedAt || Date.now()
-                        };
-                        await set(ref(rtdb, `users/${currentUser.uid}`), cloudPayload);
-                        await set(ref(rtdb, `users_index/${currentUser.uid}`), buildCompactUserIndex(saved.profile || currentUser, saved.data));
-                        localStorage.removeItem('accPendingSync_' + currentUser.uid);
-                    } catch (e) {}
-                }
-            }
-        }
-
-        async function syncRemoteProfileLicense() {
-            if (!currentUser || isAdminSession || !rtdbReady || !navigator.onLine) return checkLicense(currentUser);
-            if (localStorage.getItem('accPendingSync_' + currentUser.uid) === '1') await syncPendingOfflineData();
-            try {
-                const snap = await get(ref(rtdb, `users/${currentUser.uid}/profile`));
-                if (snap.exists()) {
-                    const remoteProfile = snap.val() || {};
-                    currentUser = { ...currentUser, status: remoteProfile.status ?? currentUser.status, unlimitedAccess: remoteProfile.unlimitedAccess ?? currentUser.unlimitedAccess, expiresAt: remoteProfile.expiresAt !== undefined ? remoteProfile.expiresAt : currentUser.expiresAt, isSubscribed: remoteProfile.isSubscribed ?? currentUser.isSubscribed, maxFreeInvoices: remoteProfile.maxFreeInvoices ?? currentUser.maxFreeInvoices ?? DEFAULT_FREE_INVOICES, maxDevices: remoteProfile.maxDevices ?? currentUser.maxDevices ?? MAX_ALLOWED_DEVICES, activeDevices: remoteProfile.activeDevices !== undefined ? remoteProfile.activeDevices : currentUser.activeDevices, activeDeviceId: remoteProfile.activeDeviceId !== undefined ? remoteProfile.activeDeviceId : currentUser.activeDeviceId };
-                    const saved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null'); if (saved) { saved.profile = { ...saved.profile, ...currentUser }; localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify(saved)); }
-                    const idx = allUsersCache.findIndex(u => u.uid === currentUser.uid); if (idx >= 0) { allUsersCache[idx] = { ...allUsersCache[idx], ...currentUser }; localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); }
-                    updateSideLicenseText();
-                }
-            } catch (e) {}
-            const lic = checkLicense(currentUser); if (!lic.ok && document.getElementById('appScreen').style.display !== 'none') openUserApp();
-            return lic;
-        }
-        window.addEventListener('online', () => { syncPendingOfflineData().then(() => syncRemoteProfileLicense()); });
-        function updateSideLicenseText() {
-            const licEl = document.getElementById('sideLicense'); if (!licEl || !currentUser) return;
-            if (currentUser.unlimitedAccess) licEl.innerText = 'فتح بدون قيود (غير محدود)';
-            else if (currentUser.isSubscribed) licEl.innerText = currentUser.expiresAt ? `مشترك حتى: ${new Date(currentUser.expiresAt).toLocaleDateString('ar-EG')}` : 'مشترك (بلا انتهاء)';
-            else licEl.innerText = `فواتير مجانية: ${currentUser.invoicesUsed || 0}/${currentUser.maxFreeInvoices ?? DEFAULT_FREE_INVOICES}`;
-        }
         function ensureDbShape() {
             const empty = createEmptyDb();
             ['customers','suppliers','employees','employeeTx','items','invoices','transactions','vouchers','quickEntries'].forEach(k => { if (!Array.isArray(db[k])) db[k] = []; });
@@ -1221,30 +1242,12 @@
                 if (it.soldPieces === undefined) it.soldPieces = (Number(it.soldQty) || 0) * getItemFactor(it);
             });
         }
-        function checkLicense(u) {
-            if (!u) return { ok: false, reason: 'يرجى تسجيل الدخول أولاً.' }; if (u.isAdminView) return { ok: true };
-            if (u.status === 'disabled') return { ok: false, reason: 'تم تعطيل حسابك من قِبل الإدارة.' }; if (u.unlimitedAccess) return { ok: true };
-            if (u.isSubscribed) { if (u.expiresAt && new Date() > new Date(u.expiresAt)) return { ok: false, reason: 'انتهت مدة اشتراكك.' }; return { ok: true }; }
-            if (u.expiresAt && new Date() > new Date(u.expiresAt)) return { ok: false, reason: 'انتهت مدة الصلاحية.' };
-            const maxFree = Number(u.maxFreeInvoices ?? DEFAULT_FREE_INVOICES);
-            if ((u.invoicesUsed || 0) >= maxFree) return { ok: false, reason: `تم الوصول للحد المجاني (${maxFree} فاتورة). يرجى الاشتراك للمتابعة.` };
-            return { ok: true };
-        }
-        function isExpiredUser(u) {
-            if (u.unlimitedAccess || u.status === 'disabled') return false;
-            if (u.isSubscribed) return !!(u.expiresAt && new Date() > new Date(u.expiresAt));
-            return ((u.invoicesUsed || 0) >= Number(u.maxFreeInvoices ?? DEFAULT_FREE_INVOICES)) || (u.expiresAt && new Date() > new Date(u.expiresAt));
-        }
-        function formatUserExpiry(u) {
-            if (u.unlimitedAccess) return '<span class="badge badge-unlimited">غير محدود</span>'; if (!u.expiresAt) return '<span class="badge badge-active">بلا انتهاء</span>';
-            const expDate = new Date(u.expiresAt), diffDays = Math.ceil((expDate - new Date()) / 86400000), label = expDate.toLocaleDateString('ar-EG');
-            return diffDays > 0 ? `${label} (${diffDays} يوم)` : `<span class="badge badge-disabled">منتهي (${label})</span>`;
-        }
+
         function parseDateOnly(raw) { if (!raw) return ''; const s = String(raw).trim(); if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10); const d = new Date(s); return !isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : ''; }
         function inDateRange(rawDate, fromStr, toStr) { if (!fromStr && !toStr) return true; const d = parseDateOnly(rawDate); if (!d) return true; if (fromStr && d < fromStr) return false; if (toStr && d > toStr) return false; return true; }
         function fmtNum(n) { return (Number(n) || 0).toFixed(2); }
 
-        // ======== الموظفين والتقارير والباقي ========
+        // ======== الموظفين ========
         window.toggleEmpForm = (editIdx = -1) => {
             const box = document.getElementById('empAddFormBox'), isOpen = box.style.display !== 'none' && editIdx === -1; if (isOpen) { box.style.display = 'none'; return; }
             box.style.display = 'block'; document.getElementById('empEditIndex').value = editIdx;
@@ -1272,6 +1275,7 @@
         window.renderEmployeeLedger = () => { const empId = document.getElementById('empLedgerSelect')?.value, emp = db.employees.find(e => e.id === empId), monthFilter = document.getElementById('empMonthFilter')?.value || '', tbody = document.getElementById('table-employee-ledger'); if (!emp) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">اختر موظفاً</td></tr>'; return; } const st = calcEmployeeMonthStats(emp, monthFilter); document.getElementById('empLedgerSummary').value = `الأساسي: ${fmtNum(st.base)} | سلف/خصم: ${fmtNum(st.advances)} | مقبوض: ${fmtNum(st.paid)} | الباقي: ${fmtNum(st.remaining)}`; const txs = (db.employeeTx || []).filter(t => t.empId === emp.id); tbody.innerHTML = txs.map(t => `<tr><td>${t.date}</td><td>${t.month}</td><td>${t.typeLabel}</td><td>${t.notes}</td><td>${t.deductCash ? 'نعم (الصندوق)' : 'لا'}</td><td class="${t.type === 'bonus' ? 'cash-in' : 'cash-out'}">${fmtNum(t.amount)}</td><td class="no-print"><button class="btn btn-sm btn-danger" onclick="window.deleteEmployeeTx('${t.id}')">حذف</button></td></tr>`).join('') || '<tr><td colspan="7" style="text-align:center;">لا توجد معاملات لهذا الموظف</td></tr>'; };
         window.exportPayrollCSV = () => { const m = document.getElementById('empMonthFilter')?.value || 'all', lines = [['الكود','الاسم','الوظيفة','الراتب الأساسي','المكافآت','السلف والخصومات','المقبوض','الباقي']]; db.employees.forEach(e => { const s = calcEmployeeMonthStats(e, m); lines.push([e.id, e.name, e.role, fmtNum(s.base), fmtNum(s.bonus), fmtNum(s.advances), fmtNum(s.paid), fmtNum(s.remaining)]); }); const blob = new Blob(['\uFEFF' + lines.map(r => r.map(c => `"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `payroll_${m}.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); };
 
+        // ======== الصندوق والتقارير ========
         window.toggleQuickCashBox = () => { const p = document.getElementById('quickCashBoxPanel'), show = p.style.display === 'none'; p.style.display = show ? 'block' : 'none'; if (show) { document.getElementById('quickCashDate').value = new Date().toISOString().slice(0, 10); document.getElementById('quickCashAmount').value = ''; document.getElementById('quickCashDesc').value = ''; } };
         window.resetCashFilters = () => { document.getElementById('cashTypeFilter').value = 'all'; document.getElementById('cashFromDate').value = ''; document.getElementById('cashToDate').value = ''; document.getElementById('search-cashbox').value = ''; renderTables(); };
         window.saveQuickCashTx = async () => { const dir = document.getElementById('quickCashDir').value, amount = +document.getElementById('quickCashAmount').value || 0, date = document.getElementById('quickCashDate').value || new Date().toISOString().slice(0, 10), desc = document.getElementById('quickCashDesc').value.trim() || (dir === 'in' ? 'إيداع نقدي بالصندوق' : 'سحب نقدي من الصندوق'); if (amount <= 0) return alert('أدخل مبلغاً صحيحاً أكبر من صفر'); const code = (dir === 'in' ? 'CSH-IN-' : 'CSH-OUT-') + Date.now().toString().slice(-6); db.vouchers.unshift({ code, date, direction: dir, partyType: 'صندوق', partyName: 'حركة صندوق مباشرة', amount, notes: desc }); db.transactions.push({ type: dir === 'in' ? 'إيداع صندوق' : 'سحب صندوق', desc: `${code} - ${desc}`, amount, direction: dir, date }); await saveUserState(); window.toggleQuickCashBox(); renderTables(); };
@@ -1292,11 +1296,9 @@
             let cash = capital;
             (db.transactions || []).forEach(t => { const amt = Number(t.amount) || 0; if (t.direction === 'in') cash += amt; else if (t.direction === 'out') cash -= amt; });
             const payrollPaid = (db.employeeTx || []).filter(tx => (tx.type === 'salary_pay' || tx.type === 'advance') && inDateRange(tx.date, fromD, toD)).reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
-
             const invSalesRevenue = filteredInvoices.filter(i => i.mode === 'sale').reduce((s, i) => s + (Number(i.subTotal) || 0), 0);
             const salesDiscount = filteredInvoices.filter(i => i.mode === 'sale').reduce((s, i) => s + (Number(i.discount) || 0), 0);
             const invSalesCogs = filteredInvoices.filter(i => i.mode === 'sale').reduce((s, i) => s + (Number(i.cogs) || 0), 0);
-
             const quickSalesRevenue = filteredQuickSales.reduce((s, q) => s + (Number(q.total) || 0), 0);
             const quickSalesCogs = filteredQuickSales.reduce((s, q) => {
                 if (q.cogs !== undefined) return s + (Number(q.cogs) || 0);
@@ -1304,14 +1306,10 @@
                 const costPerPiece = it ? ((Number(it.buyPrice) || 0) / getItemFactor(it)) : 0;
                 return s + (costPerPiece * (Number(q.pieces) || 0));
             }, 0);
-
-            const salesRevenue = invSalesRevenue + quickSalesRevenue;
-            const salesCogs = invSalesCogs + quickSalesCogs;
+            const salesRevenue = invSalesRevenue + quickSalesRevenue, salesCogs = invSalesCogs + quickSalesCogs;
             const incomeVouchers = filteredVouchers.filter(v => v.direction === 'in').reduce((s, v) => s + (Number(v.amount) || 0), 0);
             const expenseVouchers = filteredVouchers.filter(v => v.direction === 'out' && v.partyType !== 'مورد').reduce((s, v) => s + (Number(v.amount) || 0), 0);
-            const netSales = salesRevenue - salesDiscount;
-            const grossProfit = netSales - salesCogs;
-            const netProfit = grossProfit + incomeVouchers - expenseVouchers - payrollPaid;
+            const netSales = salesRevenue - salesDiscount, grossProfit = netSales - salesCogs, netProfit = grossProfit + incomeVouchers - expenseVouchers - payrollPaid;
             return { fromD, toD, capital, cash, invVal, custReceivables, custAdvance, suppPayables, suppAdvance, payrollPaid, salesRevenue, invSalesRevenue, quickSalesRevenue, salesDiscount, netSales, salesCogs, incomeVouchers, expenseVouchers, grossProfit, netProfit, filteredInvoices, filteredVouchers, filteredTx };
         }
 
@@ -1346,19 +1344,7 @@
                 tfootEl.innerHTML = `<tr><td colspan="2">الإجمالي الكلي</td><td>${fmtNum(finalD)}</td><td>${fmtNum(finalC)}</td></tr>`;
             } else if (activeReportTab === 'pnl') {
                 titleEl.textContent = 'قائمة الأرباح والخسائر';
-                const rows = [
-                    ['إجمالي المبيعات (فواتير)', fmtNum(t.invSalesRevenue)],
-                    ['إجمالي البيع السريع', fmtNum(t.quickSalesRevenue)],
-                    ['إجمالي المبيعات الكلي', fmtNum(t.salesRevenue)],
-                    ['ناقص: خصم الفواتير', '-' + fmtNum(t.salesDiscount)],
-                    ['صافي المبيعات', fmtNum(t.netSales)],
-                    ['ناقص: تكلفة البضاعة المباعة', '-' + fmtNum(t.salesCogs)],
-                    ['مجمل الربح', fmtNum(t.grossProfit)],
-                    ['زائد: سندات الوارد', '+' + fmtNum(t.incomeVouchers)],
-                    ['ناقص: المصروفات والمنصرف', '-' + fmtNum(t.expenseVouchers)],
-                    ['ناقص: الرواتب والسلف', '-' + fmtNum(t.payrollPaid)],
-                    ['صافي الربح النهائي', fmtNum(t.netProfit)]
-                ];
+                const rows = [['إجمالي المبيعات (فواتير)', fmtNum(t.invSalesRevenue)],['إجمالي البيع السريع', fmtNum(t.quickSalesRevenue)],['إجمالي المبيعات الكلي', fmtNum(t.salesRevenue)],['ناقص: خصم الفواتير', '-' + fmtNum(t.salesDiscount)],['صافي المبيعات', fmtNum(t.netSales)],['ناقص: تكلفة البضاعة المباعة', '-' + fmtNum(t.salesCogs)],['مجمل الربح', fmtNum(t.grossProfit)],['زائد: سندات الوارد', '+' + fmtNum(t.incomeVouchers)],['ناقص: المصروفات والمنصرف', '-' + fmtNum(t.expenseVouchers)],['ناقص: الرواتب والسلف', '-' + fmtNum(t.payrollPaid)],['صافي الربح النهائي', fmtNum(t.netProfit)]];
                 kpisEl.innerHTML = `<div class="kpi-card"><small>صافي المبيعات</small><strong>${fmtNum(t.netSales)}</strong></div><div class="kpi-card"><small>الرواتب والسلف</small><strong>${fmtNum(t.payrollPaid)}</strong></div><div class="kpi-card profit"><small>صافي الربح</small><strong>${fmtNum(t.netProfit)}</strong></div>`;
                 theadEl.innerHTML = '<tr><th>البند</th><th>القيمة</th></tr>';
                 tbodyEl.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td><strong>${r[1]}</strong></td></tr>`).join('');
@@ -1397,6 +1383,7 @@
         window.exportReportCSV = () => { const table = document.getElementById('reportTable'); if (!table) return; const rows = []; table.querySelectorAll('tr').forEach(tr => { const cols = [...tr.querySelectorAll('th, td')].map(td => `"${String(td.innerText || '').replace(/"/g, '""')}"`); if (cols.length) rows.push(cols.join(',')); }); const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `report_${activeReportTab}_${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); };
         window.exportReportPDF = () => { const el = document.getElementById('reportPrintableArea'); if (!el) return; if (typeof window.html2pdf === 'function') window.html2pdf().set({ margin: 8, filename: `report_${activeReportTab}.pdf`, image: { type: 'jpeg', quality: 0.96 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } }).from(el).save(); else window.print(); };
 
+        // ======== الفواتير ========
         function buildInvoiceHtml(inv) {
             const logoHtml = db.settings.logoDataUrl ? `<img src="${db.settings.logoDataUrl}" class="inv-logo" alt="شعار"><br>` : '';
             const subTotal = Number(inv.subTotal) || 0, shipping = Number(inv.shipping) || 0, prevVal = Number(inv.prev) || 0, discount = Number(inv.discount) || 0, paid = Number(inv.paid) || 0, remaining = Number(inv.remaining) || 0, prevSign = prevVal >= 0 ? '+' : '';
@@ -1418,203 +1405,309 @@
             const url = URL.createObjectURL(finalBlob), a = document.createElement('a'); a.href = url; a.download = finalName; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
         }
         window.downloadCurrentInvoiceFile = async () => { if (lastViewedInvoice) await downloadInvoiceFile(lastViewedInvoice); };
-        window.openSupportWhatsApp = () => { const raw = String(adminConfig.whatsappNumber || '').replace(/\D/g, ''); if (!raw) return alert('لم يتم تحديد رقم الواتساب.'); const phone = raw.startsWith('0') && raw.length === 11 ? '2' + raw : raw; window.open(`https://wa.me/${phone}?text=${encodeURIComponent('مرحباً خدمة عملاء ' + (db.settings.storeName || 'المحاسبي'))}`, '_blank'); };
+        window.openSupportWhatsApp = () => {
+            const raw = String(adminConfig.whatsappNumber || adminConfig.depositNumber || '').replace(/\D/g, '');
+            if (!raw) return alert('لم يتم تحديد رقم الواتساب.');
+            const phone = raw.startsWith('0') && raw.length === 11 ? '2' + raw : raw;
+            const idMsg = currentUser?.id ? ` رقم حسابي: ${currentUser.id}` : '';
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent('مرحباً إدارة المحاسبي، أريد تفعيل البرنامج.' + idMsg)}`, '_blank');
+        };
         window.downloadUserBackup = () => { if (!currentUser) return; const blob = new Blob([JSON.stringify({ app: 'accountant-6e049', exportedAt: new Date().toISOString(), user: currentUser, data: db }, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = `backup_${(currentUser.id || 'user')}_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); };
         window.restoreUserBackup = () => { const inp = document.getElementById('restoreBackupFile'), file = inp?.files?.[0]; if (!file) return alert('اختر ملف JSON'); const r = new FileReader(); r.onload = async e => { try { const parsed = JSON.parse(e.target.result), data = parsed.data || parsed; if (!data || !Array.isArray(data.items)) return alert('ملف غير صالح'); db = { ...createEmptyDb(), ...data }; ensureDbShape(); await saveUserState(); applyVisualSettings(); renderTables(); inp.value = ''; alert('تمت الاستعادة بنجاح'); } catch { alert('خطأ في قراءة الملف'); } }; r.readAsText(file); };
 
+        // ======== فتح التطبيق / شاشة التفعيل ========
         function openUserApp() {
-            ensureDbShape(); const lic = checkLicense(currentUser);
-            document.getElementById('authScreen').style.display = 'none'; document.getElementById('adminScreen').style.display = 'none';
-            if (!lic.ok) { document.getElementById('appScreen').style.display = 'none'; document.getElementById('paywallScreen').style.display = 'flex'; document.getElementById('paywallReason').innerText = lic.reason; renderPlans(); return; }
-            document.getElementById('paywallScreen').style.display = 'none'; document.getElementById('appScreen').style.display = 'flex';
-            document.getElementById('sideName').innerText = currentUser.name; document.getElementById('sideUserId').innerText = `ID: ${currentUser.id || '-'}`; document.getElementById('sideEmail').innerText = currentUser.email || currentUser.phone;
+            ensureDbShape();
+            const lic = checkLicense(currentUser);
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('adminScreen').style.display = 'none';
+            if (!lic.ok) {
+                document.getElementById('appScreen').style.display = 'none';
+                document.getElementById('paywallScreen').style.display = 'flex';
+                document.getElementById('paywallReason').innerText = lic.reason;
+                document.getElementById('activationAdminPhoneText').innerText = adminConfig.depositNumber || 'غير محدد';
+                document.getElementById('activationUserIdDisplay').innerText = currentUser?.id || '-';
+                document.getElementById('activationCodeInput').value = '';
+                document.getElementById('activationErrorText').innerText = '';
+                return;
+            }
+            document.getElementById('paywallScreen').style.display = 'none';
+            document.getElementById('appScreen').style.display = 'flex';
+            document.getElementById('sideName').innerText = currentUser.name;
+            document.getElementById('sideUserId').innerText = `ID: ${currentUser.id || '-'}`;
+            document.getElementById('sideEmail').innerText = currentUser.email || currentUser.phone;
             updateSideLicenseText();
             const bl = document.getElementById('backupUserLabel'); if (bl) bl.innerText = `${currentUser.name} (${currentUser.id || currentUser.uid})`;
             document.getElementById('backToAdminNav').style.display = isAdminSession ? 'flex' : 'none';
             document.body.classList.toggle('dark-mode', !!db.settings.darkMode);
             document.getElementById('storeNameDisplay').innerText = db.settings.storeName || 'المحاسبي';
-            document.getElementById('settingStoreName').value = db.settings.storeName || ''; document.getElementById('settingSubtitle').value = db.settings.subtitle || ''; document.getElementById('settingPhones').value = db.settings.phones || ''; document.getElementById('settingInvoiceFooter').value = db.settings.invoiceFooter || ''; document.getElementById('settingWipePin').value = db.settings.wipePin || '1234';
-            document.getElementById('dataCapital').value = db.baseData.capital || 0; document.getElementById('dataDiscount').value = db.baseData.defaultDiscount || 0;
+            document.getElementById('settingStoreName').value = db.settings.storeName || '';
+            document.getElementById('settingSubtitle').value = db.settings.subtitle || '';
+            document.getElementById('settingPhones').value = db.settings.phones || '';
+            document.getElementById('settingInvoiceFooter').value = db.settings.invoiceFooter || '';
+            document.getElementById('settingWipePin').value = db.settings.wipePin || '1234';
+            document.getElementById('dataCapital').value = db.baseData.capital || 0;
+            document.getElementById('dataDiscount').value = db.baseData.defaultDiscount || 0;
             applyVisualSettings(); updateFolderStatusLabel(); setupInstantSearchInputs(); renderTables();
         }
 
-        window.openUserModeFromAdmin = (targetUid = null) => {
-            isAdminSession = true; let userObj = targetUid ? allUsersCache.find(u => u.uid === targetUid) : allUsersCache[0];
-            if (!userObj) userObj = { uid: 'admin_user', id: 'ADM-0001', name: 'حساب الإدارة (مستخدم)', email: adminConfig.adminEmail, phone: '-', status: 'active', isSubscribed: true, unlimitedAccess: true, isAdminView: true, invoicesUsed: 0, maxFreeInvoices: 999999 };
-            currentUser = { ...userObj, isAdminView: true }; db = createEmptyDb();
-            const saved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null'); if (saved && saved.data) db = { ...createEmptyDb(), ...saved.data };
-            saveSession('user', currentUser.uid, true); openUserApp();
+        // ======== لوحة الإدارة ========
+        window.openUserModeFromAdmin = () => {
+            isAdminSession = true;
+            currentUser = { uid: 'admin_user', id: 'ADM-0001', name: 'حساب الإدارة (تجربة)', email: adminConfig.adminEmail, phone: '-', status: 'active', isActivated: true, unlimitedAccess: true, isAdminView: true };
+            db = createEmptyDb();
+            const saved = JSON.parse(localStorage.getItem('accUser_' + currentUser.uid) || 'null');
+            if (saved && saved.data) db = { ...createEmptyDb(), ...saved.data };
+            saveSession('user', currentUser.uid, true);
+            openUserApp();
         };
         window.returnToAdmin = async () => { db = createEmptyDb(); saveSession('admin', 'admin', false); await openAdminDashboard(); };
+
         async function openAdminDashboard() {
-            await loadAdminData(); document.getElementById('authScreen').style.display = 'none'; document.getElementById('paywallScreen').style.display = 'none'; document.getElementById('appScreen').style.display = 'none'; document.getElementById('adminScreen').style.display = 'flex';
-            document.body.style.backgroundImage = ''; document.getElementById('adminSideEmail').innerText = adminConfig.adminEmail;
-            document.getElementById('price1m').value = adminConfig.prices['1m']; document.getElementById('price3m').value = adminConfig.prices['3m']; document.getElementById('price6m').value = adminConfig.prices['6m']; document.getElementById('price12m').value = adminConfig.prices['12m'];
-            document.getElementById('adminDepositNumber').value = adminConfig.depositNumber; document.getElementById('adminWhatsappNumber').value = adminConfig.whatsappNumber || '';
-            document.getElementById('adminAccountEmail').value = adminConfig.adminEmail; document.getElementById('adminAccountPass').value = adminConfig.adminPass;
-            setupInstantSearchInputs(); updateAdminStats(); renderAdminUsers(); renderAdminRequests(); window.showAdminPage('dashboard');
+            await loadAdminData();
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('paywallScreen').style.display = 'none';
+            document.getElementById('appScreen').style.display = 'none';
+            document.getElementById('adminScreen').style.display = 'flex';
+            document.body.style.backgroundImage = '';
+            document.getElementById('adminSideEmail').innerText = adminConfig.adminEmail;
+            document.getElementById('adminDepositNumber').value = adminConfig.depositNumber || '';
+            document.getElementById('adminWhatsappNumber').value = adminConfig.whatsappNumber || '';
+            document.getElementById('adminAccountEmail').value = adminConfig.adminEmail || '';
+            document.getElementById('adminAccountPass').value = adminConfig.adminPass || '';
+            setupInstantSearchInputs(); updateAdminStats(); renderAdminUsers(); window.showAdminPage('dashboard');
         }
-        function updateAdminStats() { document.getElementById('statTotalUsers').innerText = allUsersCache.length; document.getElementById('statPending').innerText = adminConfig.requests.filter(r => r.status === 'قيد المراجعة').length; document.getElementById('statBuyers').innerText = allUsersCache.filter(u => u.isSubscribed || u.unlimitedAccess).length; document.getElementById('statExpired').innerText = allUsersCache.filter(isExpiredUser).length; }
-        window.refreshAdminData = async () => { await loadAdminData(); updateAdminStats(); renderAdminUsers(); renderAdminRequests(); };
-        window.showAdminPage = (id, el) => { document.querySelectorAll('.admin-view').forEach(p => p.style.display = 'none'); const target = document.getElementById('admin-page-' + id); if (target) target.style.display = 'block'; const titles = { dashboard: 'لوحة الإحصائيات', category: 'تفاصيل الفئة', users: 'إدارة المستخدمين', requests: 'طلبات الاشتراك', reset: 'إعادة ضبط الحساب', account: 'حساب الإدارة' }; if (titles[id]) document.getElementById('adminPageTitle').innerText = titles[id]; if (el) { document.querySelectorAll('#adminSidebar .nav-menu li').forEach(li => li.classList.remove('active')); el.classList.add('active'); } if (window.innerWidth <= 768) document.getElementById('adminSidebar').classList.remove('open'); };
+        function updateAdminStats() {
+            document.getElementById('statTotalUsers').innerText = allUsersCache.length;
+            document.getElementById('statBuyers').innerText = allUsersCache.filter(u => u.isActivated || u.unlimitedAccess).length;
+            document.getElementById('statPending').innerText = allUsersCache.filter(u => !u.isActivated && !u.unlimitedAccess && !isExpiredUser(u)).length;
+            document.getElementById('statExpired').innerText = allUsersCache.filter(isExpiredUser).length;
+        }
+        window.refreshAdminData = async () => { await loadAdminData(); updateAdminStats(); renderAdminUsers(); };
+        window.showAdminPage = (id, el) => {
+            document.querySelectorAll('.admin-view').forEach(p => p.style.display = 'none');
+            const target = document.getElementById('admin-page-' + id); if (target) target.style.display = 'block';
+            const titles = { dashboard: 'لوحة الإحصائيات', category: 'تفاصيل الفئة', users: 'إدارة المستخدمين وأكواد التفعيل', reset: 'رقم الإدارة والواتساب', account: 'حساب الإدارة' };
+            if (titles[id]) document.getElementById('adminPageTitle').innerText = titles[id];
+            if (el) { document.querySelectorAll('#adminSidebar .nav-menu li').forEach(li => li.classList.remove('active')); el.classList.add('active'); }
+            if (window.innerWidth <= 768) document.getElementById('adminSidebar').classList.remove('open');
+        };
         window.toggleAdminSidebar = () => document.getElementById('adminSidebar').classList.toggle('open');
+
         window.openAdminCategory = type => {
-            const tbody = document.getElementById('table-admin-category'), title = document.getElementById('adminCategoryTitle'); let rows = [];
-            if (type === 'all') { title.innerText = 'جميع المستخدمين'; rows = allUsersCache.map(u => `<tr><td>${u.id || '-'}</td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td><span class="badge ${u.status === 'disabled' ? 'badge-disabled' : 'badge-active'}">${u.status === 'disabled' ? 'معطل' : 'نشط'}</span></td><td>${u.startDate || '-'}</td></tr>`); }
-            else if (type === 'pending') { title.innerText = 'المقدمين على الشراء'; rows = adminConfig.requests.filter(r => r.status === 'قيد المراجعة').map(r => `<tr><td>${r.userId || '-'}</td><td>${r.name || '-'}</td><td>${r.senderPhone || r.phone || '-'}</td><td>${r.email || '-'}</td><td>${planLabels[r.planKey] || r.planKey} (${r.price})</td><td>${r.date || '-'}</td></tr>`); }
-            else if (type === 'buyers') { title.innerText = 'المشترين (المشتركين)'; rows = allUsersCache.filter(u => u.isSubscribed || u.unlimitedAccess).map(u => `<tr><td>${u.id || '-'}</td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td>${u.unlimitedAccess ? '<span class="badge badge-unlimited">غير محدود</span>' : '<span class="badge badge-active">مشترك</span>'}</td><td>${formatUserExpiry(u)}</td></tr>`); }
-            else if (type === 'expired') { title.innerText = 'النافز منهم الصلاحية'; rows = allUsersCache.filter(isExpiredUser).map(u => `<tr><td>${u.id || '-'}</td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td><span class="badge badge-disabled">منتهي</span></td><td>${u.expiresAt ? new Date(u.expiresAt).toLocaleDateString('ar-EG') : '-'}</td></tr>`); }
-            tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" style="text-align:center;">لا توجد بيانات في هذه الفئة</td></tr>'; window.showAdminPage('category');
+            const tbody = document.getElementById('table-admin-category'), title = document.getElementById('adminCategoryTitle');
+            let list = allUsersCache;
+            if (type === 'all') title.innerText = 'جميع المستخدمين المسجلين';
+            else if (type === 'activated') { title.innerText = 'المفعّلين مدى الحياة'; list = allUsersCache.filter(u => u.isActivated || u.unlimitedAccess); }
+            else if (type === 'trial') { title.innerText = 'في الفترة التجريبية (3 شهور)'; list = allUsersCache.filter(u => !u.isActivated && !u.unlimitedAccess && !isExpiredUser(u)); }
+            else if (type === 'expired') { title.innerText = 'المنتهية تجربتهم'; list = allUsersCache.filter(isExpiredUser); }
+            tbody.innerHTML = list.length ? list.map(u => `<tr><td>${u.id || '-'}</td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td><span class="code-pill">${u.activationCode || '-'}</span></td><td>${formatUserExpiry(u)}</td></tr>`).join('') : '<tr><td colspan="6" style="text-align:center;">لا توجد بيانات في هذه الفئة</td></tr>';
+            window.showAdminPage('category');
         };
+
         window.renderAdminUsers = () => {
-            const q = document.getElementById('search-admin-users')?.value || '', list = allUsersCache.filter(u => matchesSearch(q, u.id, u.name, u.email, u.phone));
-            document.getElementById('table-admin-users').innerHTML = list.length ? list.map(u => { const devs = normalizeUserDevices(u), maxDevs = Number(u.maxDevices) || MAX_ALLOWED_DEVICES; return `<tr><td><strong>${u.id || '-'}</strong></td><td>${u.name || '-'}</td><td>${u.phone || '-'}</td><td>${u.email || '-'}</td><td>${u.password || '-'}</td><td><span class="badge ${u.status === 'disabled' ? 'badge-disabled' : 'badge-active'}">${u.status === 'disabled' ? 'معطل' : 'نشط'}</span></td><td>${formatUserExpiry(u)}</td><td>${devs.length ? `<span class="badge ${devs.length >= maxDevs ? 'badge-pending' : 'badge-active'}">مرتبط (${devs.length}/${maxDevs})</span>` : '<span class="badge badge-active">غير مرتبط</span>'}</td><td><button class="btn btn-sm" onclick="window.openUserModeFromAdmin('${u.uid}')">فتح</button> <button class="btn btn-sm btn-warn" onclick="window.openEditUser('${u.uid}')">تعديل</button> <button class="btn btn-sm btn-accent" onclick="window.unbindUserDevice('${u.uid}')">فك الأجهزة</button> <button class="btn btn-sm ${u.unlimitedAccess ? 'btn-pdf' : 'btn-success'}" onclick="window.toggleUnlimitedAccess('${u.uid}')">${u.unlimitedAccess ? 'إلغاء غير محدود' : 'فتح بلا قيود'}</button> <button class="btn btn-sm ${u.status === 'disabled' ? 'btn-success' : 'btn-pdf'}" onclick="window.toggleUserStatus('${u.uid}')">${u.status === 'disabled' ? 'تفعيل' : 'تعطيل'}</button> <button class="btn btn-sm btn-danger" onclick="window.deleteUser('${u.uid}')">حذف</button></td></tr>`; }).join('') : '<tr><td colspan="9" style="text-align:center;">لا يوجد مستخدمون مسجلون</td></tr>';
+            const q = document.getElementById('search-admin-users')?.value || '';
+            const list = allUsersCache.filter(u => matchesSearch(q, u.id, u.name, u.email, u.phone, u.activationCode));
+            document.getElementById('table-admin-users').innerHTML = list.length ? list.map(u => `
+                <tr>
+                    <td><strong>${u.id || '-'}</strong></td>
+                    <td>${u.name || '-'}</td>
+                    <td style="direction:ltr;">${u.phone || '-'}</td>
+                    <td>${u.email || '-'}</td>
+                    <td>${u.startDate || '-'}</td>
+                    <td>
+                        <span class="code-pill">${u.activationCode || '-'}</span>
+                        ${u.activationCode ? `<button class="btn btn-sm btn-accent" style="margin-right:4px;" onclick="window.copyTextValue('${u.activationCode}', 'تم نسخ كود التفعيل')">📋</button>` : ''}
+                    </td>
+                    <td>${formatUserExpiry(u)}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warn" onclick="window.openEditUser('${u.uid}')">تعديل</button>
+                        <button class="btn btn-sm ${u.status === 'disabled' ? 'btn-success' : 'btn-pdf'}" onclick="window.toggleUserStatus('${u.uid}')">${u.status === 'disabled' ? 'تفعيل' : 'تعطيل'}</button>
+                        <button class="btn btn-sm btn-danger" onclick="window.deleteUser('${u.uid}')">حذف</button>
+                    </td>
+                </tr>
+            `).join('') : '<tr><td colspan="8" style="text-align:center;">لا يوجد مستخدمون مسجلون</td></tr>';
         };
-        window.adjustFreeInvoices = delta => { const inp = document.getElementById('editUserMaxFreeInvoices'); if (!inp) return; inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + delta); };
-        window.toggleDurationInputs = () => { const isUnlim = document.getElementById('editUserUnlimited').checked, dType = document.getElementById('editUserDurationType').value; document.getElementById('editDurationBox').style.opacity = isUnlim ? '0.5' : '1'; document.getElementById('editUserDurationValue').disabled = isUnlim || (dType !== 'days' && dType !== 'months'); };
+
         window.openEditUser = uid => {
-            const u = allUsersCache.find(x => x.uid === uid); if (!u) return; const devs = normalizeUserDevices(u), maxDevs = Number(u.maxDevices) || MAX_ALLOWED_DEVICES;
-            document.getElementById('editUserUid').value = u.uid; document.getElementById('editUserId').value = u.id || '-'; document.getElementById('editUserName').value = u.name || ''; document.getElementById('editUserPhone').value = u.phone || ''; document.getElementById('editUserEmail').value = u.email || ''; document.getElementById('editUserPass').value = u.password || ''; document.getElementById('editUserStatus').value = u.status || 'active'; document.getElementById('editUserMaxFreeInvoices').value = Number(u.maxFreeInvoices ?? DEFAULT_FREE_INVOICES);
-            document.getElementById('editUserDeviceDisplay').value = devs.length ? `مرتبط (${devs.length}/${maxDevs}): ${devs.map(d => d.id).join(' , ')}` : 'غير مرتبط بأي جهاز';
-            document.getElementById('editUserUnlimited').checked = !!u.unlimitedAccess; document.getElementById('editUserDurationType').value = 'keep'; document.getElementById('editUserDurationValue').value = 30;
-            document.getElementById('editUserExpiryDisplay').value = u.unlimitedAccess ? 'غير محدود (بدون قيود)' : (u.expiresAt ? new Date(u.expiresAt).toLocaleString('ar-EG') : 'بلا انتهاء');
-            window.toggleDurationInputs(); document.getElementById('editUserModal').style.display = 'flex';
+            const u = allUsersCache.find(x => x.uid === uid); if (!u) return;
+            document.getElementById('editUserUid').value = u.uid;
+            document.getElementById('editUserId').value = u.id || '-';
+            document.getElementById('editUserActivationCode').value = u.activationCode || '';
+            document.getElementById('editUserName').value = u.name || '';
+            document.getElementById('editUserPhone').value = u.phone || '';
+            document.getElementById('editUserEmail').value = u.email || '';
+            document.getElementById('editUserPass').value = u.password || '';
+            document.getElementById('editUserStatus').value = u.status || 'active';
+            document.getElementById('editUserActivated').checked = !!(u.isActivated || u.unlimitedAccess);
+            document.getElementById('editUserExpiryDisplay').value = (u.isActivated || u.unlimitedAccess) ? 'مفعّل مدى الحياة' : (u.expiresAt ? new Date(u.expiresAt).toLocaleString('ar-EG') : 'بلا انتهاء');
+            document.getElementById('editUserModal').style.display = 'flex';
         };
         window.closeEditUserModal = () => { document.getElementById('editUserModal').style.display = 'none'; };
 
-        async function persistUserProfile(u) {
-            if (!u || !u.uid) return false;
-            u.updatedAt = Date.now();
-
-            const idx = allUsersCache.findIndex(x => x.uid === u.uid);
-            if (idx >= 0) allUsersCache[idx] = { ...allUsersCache[idx], ...u };
-            else allUsersCache.push({ ...u });
-            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
-
-            const saved = JSON.parse(localStorage.getItem('accUser_' + u.uid) || 'null');
-            if (saved) {
-                saved.profile = { ...(saved.profile || {}), ...u };
-                saved.updatedAt = u.updatedAt;
-                localStorage.setItem('accUser_' + u.uid, JSON.stringify(saved));
-            }
-
-            const profilePatch = {
-                id: u.id || '',
-                name: u.name || '',
-                phone: u.phone || '',
-                email: u.email || '',
-                status: u.status || 'active',
-                isSubscribed: !!u.isSubscribed,
-                unlimitedAccess: !!u.unlimitedAccess,
-                expiresAt: u.expiresAt ?? null,
-                maxFreeInvoices: Number(u.maxFreeInvoices ?? DEFAULT_FREE_INVOICES),
-                maxDevices: Number(u.maxDevices ?? MAX_ALLOWED_DEVICES),
-                activeDevices: Array.isArray(u.activeDevices) ? u.activeDevices : [],
-                activeDeviceId: u.activeDeviceId || null,
-                updatedAt: u.updatedAt
-            };
-
-            if (rtdbReady && navigator.onLine) {
-                try {
-                    await update(ref(rtdb, `users/${u.uid}/profile`), profilePatch);
-                    await update(ref(rtdb, `users_index/${u.uid}`), profilePatch);
-                    localStorage.removeItem('accPendingSync_' + u.uid);
-                    return true;
-                } catch (e) {
-                    localStorage.setItem('accPendingSync_' + u.uid, '1');
-                    return false;
-                }
-            }
-            localStorage.setItem('accPendingSync_' + u.uid, '1');
-            return true;
-        }
-
-        window.unbindUserDevice = async uid => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; const devs = normalizeUserDevices(u); if (!devs.length) return alert('غير مرتبط بأي أجهزة.'); if (!confirm(`فك جميع الأجهزة (${devs.length})؟`)) return; u.activeDevices = []; u.activeDeviceId = null; await persistUserProfile(u); renderAdminUsers(); alert('✅ تم فك ربط الأجهزة.'); };
-        window.unbindUserDeviceFromModal = async () => { const uid = document.getElementById('editUserUid').value; if (!uid) return; await window.unbindUserDevice(uid); document.getElementById('editUserDeviceDisplay').value = 'غير مرتبط بأي جهاز'; };
-        window.toggleUnlimitedAccess = async uid => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; const nextUnlim = !u.unlimitedAccess; u.unlimitedAccess = nextUnlim; if (nextUnlim) { u.status = 'active'; u.isSubscribed = true; u.expiresAt = null; } await persistUserProfile(u); if (currentUser && currentUser.uid === uid) currentUser = { ...currentUser, ...u }; updateAdminStats(); renderAdminUsers(); };
         window.saveEditedUser = async () => {
             const uid = document.getElementById('editUserUid').value, u = allUsersCache.find(x => x.uid === uid); if (!u) return;
-            u.name = document.getElementById('editUserName').value.trim(); u.phone = document.getElementById('editUserPhone').value.trim(); u.email = document.getElementById('editUserEmail').value.trim(); u.password = document.getElementById('editUserPass').value.trim(); u.status = document.getElementById('editUserStatus').value; u.maxFreeInvoices = Math.max(0, parseInt(document.getElementById('editUserMaxFreeInvoices').value, 10) || 0); u.unlimitedAccess = document.getElementById('editUserUnlimited').checked;
-            const dType = document.getElementById('editUserDurationType').value, dVal = Math.max(1, +document.getElementById('editUserDurationValue').value || 1);
-            if (u.unlimitedAccess || dType === 'forever') { u.expiresAt = null; u.isSubscribed = true; } else if (dType === 'days') { const exp = new Date(); exp.setDate(exp.getDate() + dVal); u.expiresAt = exp.toISOString(); u.isSubscribed = true; } else if (dType === 'months') { const exp = new Date(); exp.setMonth(exp.getMonth() + dVal); u.expiresAt = exp.toISOString(); u.isSubscribed = true; }
-            await persistUserProfile(u); if (currentUser && currentUser.uid === uid) currentUser = { ...currentUser, ...u }; window.closeEditUserModal(); updateAdminStats(); renderAdminUsers();
+            u.name = document.getElementById('editUserName').value.trim();
+            u.phone = document.getElementById('editUserPhone').value.trim();
+            u.email = document.getElementById('editUserEmail').value.trim();
+            u.password = document.getElementById('editUserPass').value.trim();
+            u.status = document.getElementById('editUserStatus').value;
+            u.isActivated = document.getElementById('editUserActivated').checked;
+            u.unlimitedAccess = u.isActivated;
+            await persistUserProfileAdminOnly(u);
+            window.closeEditUserModal(); updateAdminStats(); renderAdminUsers();
         };
-        window.toggleUserStatus = async uid => { const u = allUsersCache.find(x => x.uid === uid); if (!u) return; u.status = u.status === 'disabled' ? 'active' : 'disabled'; await persistUserProfile(u); if (currentUser && currentUser.uid === uid) currentUser = { ...currentUser, ...u }; updateAdminStats(); renderAdminUsers(); };
-        window.deleteUser = async uid => { if (!confirm('حذف هذا المستخدم نهائياً؟')) return; allUsersCache = allUsersCache.filter(x => x.uid !== uid); localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); if (rtdbReady && navigator.onLine) { try { await remove(ref(rtdb, `users/${uid}`)); await remove(ref(rtdb, `users_index/${uid}`)); } catch (e) {} } updateAdminStats(); renderAdminUsers(); };
-        function renderAdminRequests() {
-            const monthsMap = { '1m': 1, '3m': 3, '6m': 6, '12m': 12 };
-            document.getElementById('table-sub-requests').innerHTML = adminConfig.requests.length ? adminConfig.requests.map((r, i) => `<tr><td>${r.name || ''}<br><small>${r.email || r.phone || ''}</small></td><td>${planLabels[r.planKey] || r.planKey}</td><td><strong>${r.price} ج</strong></td><td><strong style="color:var(--accent);direction:ltr;display:inline-block;">${r.senderPhone || 'غير مسجل'}</strong></td><td>${r.date || '-'}</td><td><span class="badge ${r.status === 'مفعّل' ? 'badge-active' : (r.status === 'معطل' ? 'badge-disabled' : 'badge-pending')}">${r.status}</span></td><td><button class="btn btn-sm btn-success" onclick="window.setRequestStatus(${i}, 'مفعّل')">تفعيل</button> <button class="btn btn-sm btn-danger" onclick="window.setRequestStatus(${i}, 'معطل')">تعطيل</button> <button class="btn btn-sm btn-pdf" onclick="window.deleteRequest(${i})">حذف</button></td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;">لا توجد طلبات حالياً</td></tr>';
-            window.setRequestStatus = async (i, newStatus) => { const req = adminConfig.requests[i]; if (!req) return; req.status = newStatus; localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); if (rtdbReady && navigator.onLine && req.key) await update(ref(rtdb, `subscription_requests/${req.key}`), { status: newStatus }); const u = allUsersCache.find(x => x.uid === req.uid); if (u) { if (newStatus === 'مفعّل') { const exp = u.expiresAt && new Date(u.expiresAt) > new Date() ? new Date(u.expiresAt) : new Date(); exp.setMonth(exp.getMonth() + (monthsMap[req.planKey] || 1)); u.expiresAt = exp.toISOString(); u.isSubscribed = true; u.status = 'active'; } else { u.isSubscribed = false; u.unlimitedAccess = false; u.status = 'disabled'; } await persistUserProfile(u); } updateAdminStats(); renderAdminUsers(); renderAdminRequests(); };
-            window.deleteRequest = async (i) => { const req = adminConfig.requests[i]; if (!req || !confirm('حذف الطلب نهائياً؟')) return; adminConfig.requests.splice(i, 1); localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); if (rtdbReady && navigator.onLine && req.key) { try { await remove(ref(rtdb, `subscription_requests/${req.key}`)); } catch (e) {} } updateAdminStats(); renderAdminRequests(); };
-        }
-        window.saveAdminPricing = async () => { adminConfig.prices = { '1m': +document.getElementById('price1m').value || 0, '3m': +document.getElementById('price3m').value || 0, '6m': +document.getElementById('price6m').value || 0, '12m': +document.getElementById('price12m').value || 0 }; adminConfig.depositNumber = document.getElementById('adminDepositNumber').value.trim(); adminConfig.whatsappNumber = document.getElementById('adminWhatsappNumber').value.trim(); await saveAdminConfigToCloud(); alert('تم الحفظ'); };
-        window.saveAdminAccount = async () => { const newEmail = document.getElementById('adminAccountEmail').value.trim(), newPass = document.getElementById('adminAccountPass').value.trim(); if (!newEmail || !newPass) return alert('أدخل الإيميل والرقم السري'); adminConfig.adminEmail = newEmail; adminConfig.adminPass = newPass; await saveAdminConfigToCloud(); document.getElementById('adminSideEmail').innerText = newEmail; alert('تم التحديث'); };
-        function updateDepositBoxUI() { const box = document.getElementById('depositInfoBox'), numEl = document.getElementById('depositNumberText'), priceEl = document.getElementById('selectedPlanPriceText'); if (box && numEl && priceEl) { box.style.display = 'block'; numEl.innerText = adminConfig.depositNumber || 'غير محدد'; priceEl.innerText = adminConfig.prices[selectedPlanKey] || 0; } }
-        function renderPlans() { document.getElementById('planCards').innerHTML = Object.keys(planLabels).map(k => `<div class="plan-card ${selectedPlanKey === k ? 'active' : ''}" onclick="window.selectPlan('${k}')"><strong>${planLabels[k]}</strong><div style="color:var(--primary);margin-top:4px;">${adminConfig.prices[k]} ج</div></div>`).join(''); updateDepositBoxUI(); }
-        window.selectPlan = k => { selectedPlanKey = k; renderPlans(); const statusEl = document.getElementById('requestStatusText'); if (statusEl) statusEl.innerText = ''; };
-        window.copyDepositNumber = () => { const num = (adminConfig.depositNumber || '').trim(); if (!num) return alert('لا يوجد رقم تحويل محدد حالياً'); if (navigator.clipboard?.writeText) navigator.clipboard.writeText(num).then(() => alert('✅ تم نسخ رقم التحويل: ' + num)).catch(() => fallbackCopy(num)); else fallbackCopy(num); };
-        function fallbackCopy(text) { const inp = document.createElement('input'); inp.value = text; document.body.appendChild(inp); inp.select(); document.execCommand('copy'); document.body.removeChild(inp); alert('✅ تم نسخ رقم التحويل: ' + text); }
-        window.submitSubscriptionRequest = async () => { if (!currentUser) return; const senderPhone = (document.getElementById('senderDepositPhone')?.value || '').trim(); if (!senderPhone || senderPhone.length < 8) return alert('أدخل الرقم الذي قمت بالتحويل منه أولاً.'); const req = { uid: currentUser.uid, userId: currentUser.id, name: currentUser.name, phone: currentUser.phone, email: currentUser.email, senderPhone, planKey: selectedPlanKey, price: adminConfig.prices[selectedPlanKey], status: 'قيد المراجعة', date: new Date().toLocaleDateString('ar-EG') }; if (rtdbReady && navigator.onLine) { const p = await push(ref(rtdb, 'subscription_requests'), req); req.key = p.key; } adminConfig.requests.unshift(req); localStorage.setItem('accAdminConfig', JSON.stringify(adminConfig)); document.getElementById('requestStatusText').innerText = `✅ تم إرسال الطلب بنجاح! رقم التحويل المسجل: ${senderPhone}`; document.getElementById('senderDepositPhone').value = ''; };
-        window.toggleAuth = t => { document.getElementById('loginForm').style.display = t === 'login' ? 'block' : 'none'; document.getElementById('registerForm').style.display = t === 'register' ? 'block' : 'none'; };
+        window.toggleUserStatus = async uid => {
+            const u = allUsersCache.find(x => x.uid === uid); if (!u) return;
+            u.status = u.status === 'disabled' ? 'active' : 'disabled';
+            await persistUserProfileAdminOnly(u); updateAdminStats(); renderAdminUsers();
+        };
+        window.deleteUser = async uid => {
+            if (!confirm('حذف سجل هذا المستخدم من الإدارة؟')) return;
+            allUsersCache = allUsersCache.filter(x => x.uid !== uid);
+            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
+            if (rtdbReady && navigator.onLine) { try { await remove(ref(rtdb, `users_index/${uid}`)); } catch (e) {} }
+            updateAdminStats(); renderAdminUsers();
+        };
+
+        window.saveAdminPricing = async () => {
+            adminConfig.depositNumber = document.getElementById('adminDepositNumber').value.trim();
+            adminConfig.whatsappNumber = document.getElementById('adminWhatsappNumber').value.trim();
+            await saveAdminConfigToCloud();
+            alert('✅ تم حفظ رقم الإدارة والواتساب');
+        };
+        window.saveAdminAccount = async () => {
+            const newEmail = document.getElementById('adminAccountEmail').value.trim(), newPass = document.getElementById('adminAccountPass').value.trim();
+            if (!newEmail || !newPass) return alert('أدخل الإيميل والرقم السري');
+            adminConfig.adminEmail = newEmail; adminConfig.adminPass = newPass;
+            await saveAdminConfigToCloud();
+            document.getElementById('adminSideEmail').innerText = newEmail;
+            alert('✅ تم تحديث بيانات الإدارة');
+        };
+
+        // ======== التسجيل والدخول ========
+        window.toggleAuth = t => {
+            document.getElementById('loginForm').style.display = t === 'login' ? 'block' : 'none';
+            document.getElementById('registerForm').style.display = t === 'register' ? 'block' : 'none';
+        };
+
         window.register = async () => {
-            const name = document.getElementById('regName').value.trim(), email = document.getElementById('regEmail').value.trim().toLowerCase(), phone = document.getElementById('regPhone').value.trim(), password = document.getElementById('regPass').value;
-            if (!name || !email || !phone || password.length < 6) return alert('أكمل جميع الحقول');
-            const exp = new Date(); exp.setDate(exp.getDate() + 30); let uid = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-            if (rtdbReady && navigator.onLine) { try { const cred = await createUserWithEmailAndPassword(auth, email, password); uid = cred.user.uid; } catch { return alert('تعذر إنشاء الحساب.'); } }
-            const id = generateDisplayUserId(uid), myDeviceId = getDeviceId(); db = createEmptyDb();
-            const profile = { uid, id, name, email, phone, password, status: 'active', startDate: new Date().toLocaleDateString('ar-EG'), invoicesUsed: 0, maxFreeInvoices: DEFAULT_FREE_INVOICES, isSubscribed: false, unlimitedAccess: false, expiresAt: exp.toISOString(), maxDevices: MAX_ALLOWED_DEVICES, activeDevices: [{ id: myDeviceId, lastSeen: Date.now() }], activeDeviceId: myDeviceId };
-            allUsersCache.push(profile); localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache)); localStorage.setItem('accUser_' + uid, JSON.stringify({ profile, data: db }));
-            if (rtdbReady && navigator.onLine) { try { await set(ref(rtdb, `users/${uid}`), { profile, data: stripImagesForCloud(db) }); await set(ref(rtdb, `users_index/${uid}`), buildCompactUserIndex(profile, db)); } catch (e) {} }
-            currentUser = profile; isAdminSession = false; saveSession('user', uid, false); openUserApp();
+            const name = document.getElementById('regName').value.trim(),
+                  email = document.getElementById('regEmail').value.trim().toLowerCase(),
+                  phone = document.getElementById('regPhone').value.trim(),
+                  password = document.getElementById('regPass').value;
+            if (!name || !email || !phone || password.length < 6) return alert('أكمل جميع الحقول (كلمة السر 6 أحرف فأكثر)');
+
+            const uid = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const id = generateDisplayUserId(uid);
+            const myDeviceId = getDeviceId();
+            const activationCode = generateActivationCode(); // يُحفظ داخلياً وفي الإدارة فقط ولا يظهر للمستخدم
+            const exp = new Date();
+            exp.setDate(exp.getDate() + TRIAL_DAYS); // 3 شهور (90 يوماً)
+
+            db = createEmptyDb();
+            const profile = {
+                uid, id, name, email, phone, password,
+                deviceId: myDeviceId,
+                activationCode,
+                status: 'active',
+                startDate: new Date().toLocaleDateString('ar-EG'),
+                expiresAt: exp.toISOString(),
+                isActivated: false,
+                unlimitedAccess: false
+            };
+
+            // حفظ محلي على الجهاز
+            allUsersCache.push(profile);
+            localStorage.setItem('accAllUsers', JSON.stringify(allUsersCache));
+            localStorage.setItem('accUser_' + uid, JSON.stringify({ profile, data: db, updatedAt: Date.now() }));
+
+            // إرسال بيانات التسجيل الشخصية + كود التفعيل فقط للإدارة
+            await sendRegistrationOnlyToAdmin(profile);
+
+            currentUser = profile;
+            isAdminSession = false;
+            saveSession('user', uid, false);
+            openUserApp();
         };
+
         window.login = async () => {
-            const identifier = document.getElementById('loginIdentifier').value.trim(), pass = document.getElementById('loginPass').value;
-            if (!identifier || !pass) return alert('أدخل البيانات'); await loadAdminData();
-            if (identifier.toLowerCase() === (adminConfig.adminEmail || '').toLowerCase() && pass === adminConfig.adminPass) { isAdminSession = true; db = createEmptyDb(); saveSession('admin', 'admin', false); if (rtdbReady && navigator.onLine) { try { await signInWithEmailAndPassword(auth, identifier, pass); } catch (e) {} } await openAdminDashboard(); return; }
-            isAdminSession = false; const myDeviceId = getDeviceId();
-            const found = allUsersCache.find(u => (u.email && u.email.toLowerCase() === identifier.toLowerCase()) || (u.phone && u.phone === identifier));
-            if (rtdbReady && navigator.onLine) {
-                try {
-                    const cred = await signInWithEmailAndPassword(auth, found?.email || identifier, pass), uid = cred.user.uid;
-                    const localSaved = JSON.parse(localStorage.getItem('accUser_' + uid) || 'null'), hasPendingSync = localStorage.getItem('accPendingSync_' + uid) === '1';
-                    if (hasPendingSync && localSaved && localSaved.profile) { const devCheck = registerDeviceForUser(localSaved.profile, myDeviceId); if (!devCheck.allowed) { await signOut(auth); return alert('تم بلوغ الحد الأقصى للأجهزة.'); } currentUser = localSaved.profile; db = { ...createEmptyDb(), ...(localSaved.data || {}) }; await set(ref(rtdb, `users/${uid}`), { ...localSaved, data: stripImagesForCloud(db) }); await set(ref(rtdb, `users_index/${uid}`), buildCompactUserIndex(currentUser, db)); localStorage.removeItem('accPendingSync_' + uid); saveSession('user', currentUser.uid, false); openUserApp(); return; }
-                    const snap = await get(ref(rtdb, `users/${uid}`));
-                    if (snap.exists()) { const val = snap.val(), profile = val.profile || {}, devCheck = registerDeviceForUser(profile, myDeviceId); if (!devCheck.allowed) { await signOut(auth); return alert('تم بلوغ الحد الأقصى للأجهزة.'); } await update(ref(rtdb, `users/${uid}/profile`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId, maxDevices: profile.maxDevices || MAX_ALLOWED_DEVICES }); await update(ref(rtdb, `users_index/${uid}`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId, maxDevices: profile.maxDevices || MAX_ALLOWED_DEVICES }); currentUser = profile; db = { ...createEmptyDb(), ...(val.data || {}) }; localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify({ profile: currentUser, data: db, updatedAt: val.updatedAt || Date.now() })); saveSession('user', currentUser.uid, false); openUserApp(); return; }
-                } catch (e) {}
+            const identifier = document.getElementById('loginIdentifier').value.trim(),
+                  pass = document.getElementById('loginPass').value;
+            if (!identifier || !pass) return alert('أدخل البيانات');
+
+            // التحقق من دخول الإدارة
+            if (identifier.toLowerCase() === (adminConfig.adminEmail || '').toLowerCase() && pass === adminConfig.adminPass) {
+                isAdminSession = true; db = createEmptyDb();
+                saveSession('admin', 'admin', false);
+                if (rtdbReady && navigator.onLine) { try { await signInWithEmailAndPassword(auth, identifier, pass); } catch (e) {} }
+                await openAdminDashboard();
+                return;
             }
-            if (found && found.password === pass) { const devCheck = registerDeviceForUser(found, myDeviceId); if (!devCheck.allowed) return alert('تم بلوغ الحد الأقصى للأجهزة.'); currentUser = found; db = createEmptyDb(); const saved = JSON.parse(localStorage.getItem('accUser_' + found.uid) || 'null'); if (saved && saved.data) db = { ...createEmptyDb(), ...saved.data }; await persistUserProfile(currentUser); saveSession('user', found.uid, false); openUserApp(); }
-            else alert('بيانات الدخول غير صحيحة');
+
+            // دخول المستخدم محلياً بالكامل بدون إنترنت
+            isAdminSession = false;
+            const found = allUsersCache.find(u =>
+                (u.email && u.email.toLowerCase() === identifier.toLowerCase()) ||
+                (u.phone && u.phone === identifier)
+            );
+            if (found && found.password === pass) {
+                currentUser = found;
+                db = createEmptyDb();
+                const saved = JSON.parse(localStorage.getItem('accUser_' + found.uid) || 'null');
+                if (saved && saved.data) db = { ...createEmptyDb(), ...saved.data };
+                if (saved && saved.profile) currentUser = { ...found, ...saved.profile };
+                saveSession('user', found.uid, false);
+                openUserApp();
+            } else {
+                alert('بيانات الدخول غير صحيحة أو الحساب غير مسجل على هذا الجهاز.');
+            }
         };
+
         window.logout = async () => {
-            if (currentUser && !isAdminSession) { const myDeviceId = getDeviceId(), remainingDevices = normalizeUserDevices(currentUser).filter(d => d.id !== myDeviceId); currentUser.activeDevices = remainingDevices; currentUser.activeDeviceId = remainingDevices[remainingDevices.length - 1]?.id || null; if (rtdbReady && navigator.onLine) { try { await update(ref(rtdb, `users/${currentUser.uid}/profile`), { activeDevices: remainingDevices, activeDeviceId: currentUser.activeDeviceId }); await update(ref(rtdb, `users_index/${currentUser.uid}`), { activeDevices: remainingDevices, activeDeviceId: currentUser.activeDeviceId }); } catch (e) {} } }
-            clearSession(); if (auth) { try { await signOut(auth); } catch (e) {} }
+            clearSession();
+            if (auth && isAdminSession) { try { await signOut(auth); } catch (e) {} }
             currentUser = null; isAdminSession = false; db = createEmptyDb(); draftLines = []; lastViewedInvoice = null; editingInvoiceNumber = null;
-            document.getElementById('appScreen').style.display = 'none'; document.getElementById('adminScreen').style.display = 'none'; document.getElementById('paywallScreen').style.display = 'none'; document.getElementById('authScreen').style.display = 'flex';
-            document.body.style.backgroundImage = ''; window.toggleAuth('login');
+            document.getElementById('appScreen').style.display = 'none';
+            document.getElementById('adminScreen').style.display = 'none';
+            document.getElementById('paywallScreen').style.display = 'none';
+            document.getElementById('authScreen').style.display = 'flex';
+            document.body.style.backgroundImage = '';
+            window.toggleAuth('login');
         };
+
         async function restoreSavedSession() {
-            const raw = localStorage.getItem(SESSION_KEY); if (!raw) return;
+            const raw = localStorage.getItem(SESSION_KEY);
+            if (!raw) return;
             try {
                 const sess = JSON.parse(raw);
-                if (sess.role === 'admin') { isAdminSession = true; db = createEmptyDb(); await openAdminDashboard(); return; }
+                if (sess.role === 'admin') {
+                    isAdminSession = true; db = createEmptyDb();
+                    await openAdminDashboard();
+                    return;
+                }
                 if (sess.role === 'user' && sess.uid) {
-                    isAdminSession = !!sess.isAdminView; const myDeviceId = getDeviceId();
-                    const localSaved = JSON.parse(localStorage.getItem('accUser_' + sess.uid) || 'null'), hasPendingSync = localStorage.getItem('accPendingSync_' + sess.uid) === '1';
-                    if (rtdbReady && navigator.onLine && !isAdminSession) {
-                        if (hasPendingSync && localSaved && localSaved.profile) { registerDeviceForUser(localSaved.profile, myDeviceId); currentUser = { ...localSaved.profile, isAdminView: false }; db = { ...createEmptyDb(), ...(localSaved.data || {}) }; try { await set(ref(rtdb, `users/${sess.uid}`), { ...localSaved, data: stripImagesForCloud(db) }); await set(ref(rtdb, `users_index/${sess.uid}`), buildCompactUserIndex(currentUser, db)); localStorage.removeItem('accPendingSync_' + sess.uid); } catch (e) {} openUserApp(); return; }
-                        const snap = await get(ref(rtdb, `users/${sess.uid}`));
-                        if (snap.exists()) { const val = snap.val(), profile = val.profile || {}, devCheck = registerDeviceForUser(profile, myDeviceId); if (!devCheck.allowed) { clearSession(); db = createEmptyDb(); return; } try { await update(ref(rtdb, `users/${sess.uid}/profile`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId }); await update(ref(rtdb, `users_index/${sess.uid}`), { activeDevices: profile.activeDevices, activeDeviceId: profile.activeDeviceId }); } catch (e) {} currentUser = { ...profile, isAdminView: false }; db = { ...createEmptyDb(), ...(val.data || {}) }; localStorage.setItem('accUser_' + currentUser.uid, JSON.stringify({ profile: currentUser, data: db, updatedAt: val.updatedAt || Date.now() })); openUserApp(); return; }
+                    isAdminSession = !!sess.isAdminView;
+                    const localSaved = JSON.parse(localStorage.getItem('accUser_' + sess.uid) || 'null');
+                    if (localSaved?.profile) {
+                        currentUser = { ...localSaved.profile, isAdminView: !!sess.isAdminView };
+                        db = { ...createEmptyDb(), ...(localSaved.data || {}) };
+                        openUserApp();
                     }
-                    if (localSaved?.profile) { currentUser = { ...localSaved.profile, isAdminView: !!sess.isAdminView }; db = { ...createEmptyDb(), ...(localSaved.data || {}) }; openUserApp(); }
                 }
             } catch (e) {}
         }
-        if (auth) onAuthStateChanged(auth, fbUser => { if (!fbUser && !localStorage.getItem(SESSION_KEY)) { currentUser = null; db = createEmptyDb(); } });
-        window.addEventListener('DOMContentLoaded', () => { setupInstantSearchInputs(); restoreSavedSession().then(() => setTimeout(() => { syncRemoteProfileLicense(); }, 1000)); });
 
+        window.addEventListener('DOMContentLoaded', () => {
+            setupInstantSearchInputs();
+            restoreSavedSession();
+        });
+
+        // ======== التنقل بين الصفحات ========
         window.toggleTheme = () => { db.settings.darkMode = !db.settings.darkMode; document.body.classList.toggle('dark-mode', db.settings.darkMode); saveUserState(); };
         window.showPage = (id, el) => {
-            document.querySelectorAll('.page-view').forEach(p => p.style.display = 'none'); const t = document.getElementById('page-' + id); if (t) t.style.display = 'block';
+            document.querySelectorAll('.page-view').forEach(p => p.style.display = 'none');
+            const t = document.getElementById('page-' + id); if (t) t.style.display = 'block';
             const titles = { home: 'الرئيسية', 'quick-entry': 'إدخال سريع (بيع وشراء)', data: 'بيانات البرنامج', customers: 'العملاء', suppliers: 'الموردين', employees: 'الموظفين والرواتب', items: 'الأصناف', purchase: 'فواتير الشراء', sale: 'فواتير البيع', income: 'سندات الوارد', expense: 'سندات المنصرف', inventory: 'المخزن', cashbox: 'الصندوق', reports: 'التقارير وميزان المراجعة', backup: 'نسخه احتياطية', settings: 'التهيئة' };
             if (titles[id]) document.getElementById('pageTitle').innerText = titles[id];
             if (el) { document.querySelectorAll('#sidebar .nav-menu li').forEach(li => li.classList.remove('active')); el.classList.add('active'); }
@@ -1624,12 +1717,7 @@
             if (id === 'employees') renderEmployeesSection();
             if (id === 'reports') { populateReportPartySelect(); renderReports(); }
         };
-        window.goBackFromInvoice = () => {
-            editingInvoiceNumber = null;
-            const lic = checkLicense(currentUser);
-            if (!lic.ok) { openUserApp(); return; }
-            window.showPage(currentInvoiceMode === 'purchase' ? 'purchase' : 'sale');
-        };
+        window.goBackFromInvoice = () => { editingInvoiceNumber = null; window.showPage(currentInvoiceMode === 'purchase' ? 'purchase' : 'sale'); };
         window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('open');
         window.saveProgramBaseData = () => { db.baseData.capital = +document.getElementById('dataCapital').value || 0; db.baseData.defaultDiscount = +document.getElementById('dataDiscount').value || 0; saveUserState(); renderTables(); alert('تم الحفظ'); };
         window.addItemType = () => { const n = document.getElementById('newItemTypeName').value.trim(); if (!n) return; if (!db.itemTypes.includes(n)) db.itemTypes.push(n); document.getElementById('newItemTypeName').value = ''; saveUserState(); renderTables(); };
@@ -1639,7 +1727,7 @@
         window.savePartyForm = () => { const type = document.getElementById('partyType').value, idx = +document.getElementById('partyEditIndex').value, name = document.getElementById('partyName').value.trim(); if (!name) return; const rec = { id: idx >= 0 ? db[type][idx].id : db[type].length + 1, name, phone1: document.getElementById('partyPhone1').value || '-', address: document.getElementById('partyAddress').value || '-', debtOn: +document.getElementById('partyDebtOn').value || 0, debtFor: +document.getElementById('partyDebtFor').value || 0 }; if (idx >= 0) db[type][idx] = rec; else db[type].push(rec); saveUserState(); window.showPage(type); };
         window.deleteParty = (type, i) => { db[type].splice(i, 1); saveUserState(); renderTables(); };
 
-        // ======== الأصناف والحساب التلقائي لسعر بيع القطعة ========
+        // ======== الأصناف والفواتير ========
         window.autoCalcSubSellPrice = () => {
             const factor = Math.max(1, parseInt(document.getElementById('itemUnitFactor').value, 10) || 1);
             const sellPrice = +document.getElementById('itemSellPrice').value || 0;
@@ -1686,7 +1774,18 @@
         function revertInvoiceEffect(inv) { (inv.lines || []).forEach(l => { const it = db.items.find(x => x.id === l.code || x.name === l.name); if (!it) return; const pieces = Number(l.pieces) || (Number(l.qty || 0) * (l.unitMode === 'sub' ? 1 : getItemFactor(it))); if (inv.mode === 'sale') { it.qtyPieces = getItemStockPieces(it) + pieces; it.soldPieces = Math.max(0, (Number(it.soldPieces) || 0) - pieces); } else { it.qtyPieces = getItemStockPieces(it) - pieces; it.purchasedPieces = Math.max(0, (Number(it.purchasedPieces) || 0) - pieces); } }); }
         window.deleteInvoice = async num => { const idx = db.invoices.findIndex(i => i.number === num); if (idx < 0 || !confirm('حذف الفاتورة؟')) return; revertInvoiceEffect(db.invoices[idx]); db.invoices.splice(idx, 1); await saveUserState(); renderTables(); };
         window.editInvoice = num => { const inv = db.invoices.find(i => i.number === num); if (!inv) return; editingInvoiceNumber = inv.number; currentInvoiceMode = inv.mode; draftLines = [...inv.lines]; document.getElementById('invNumber').value = inv.number; document.getElementById('invDate').value = inv.date; document.getElementById('invPaymentType').value = inv.paymentType || 'credit'; const parties = currentInvoiceMode === 'sale' ? db.customers : db.suppliers; document.getElementById('invPartySelect').innerHTML = parties.map((p, i) => `<option value="${i}">${p.name}</option>`).join(''); window.populateInvoiceItemSelect(); document.getElementById('invPrevDebt').value = fmtNum(inv.prev); document.getElementById('invDiscount').value = inv.discount || 0; document.getElementById('invShipping').value = inv.shipping || 0; document.getElementById('invPaid').value = inv.paid || 0; renderDraftLines(); window.showPage('invoice-builder'); };
-        window.openInvoiceBuilder = async mode => { const lic = await syncRemoteProfileLicense(); if (!lic.ok) return openUserApp(); editingInvoiceNumber = null; currentInvoiceMode = mode; draftLines = []; document.getElementById('invNumber').value = (mode === 'sale' ? 'SAL-' : 'PUR-') + Date.now().toString().slice(-6); document.getElementById('invDate').value = new Date().toLocaleString('ar-EG'); const parties = mode === 'sale' ? db.customers : db.suppliers; document.getElementById('invPartySelect').innerHTML = parties.length ? parties.map((p, i) => `<option value="${i}">${p.name}</option>`).join('') : '<option value="-1">نقدي</option>'; window.populateInvoiceItemSelect(); document.getElementById('invShipping').value = 0; document.getElementById('invDiscount').value = db.baseData.defaultDiscount || 0; document.getElementById('invPaid').value = 0; window.updatePartyPrevDebt(); renderDraftLines(); window.showPage('invoice-builder'); setTimeout(() => document.getElementById('invBarcodeInput')?.focus(), 120); };
+        window.openInvoiceBuilder = mode => {
+            const lic = checkLicense(currentUser); if (!lic.ok) return openUserApp();
+            editingInvoiceNumber = null; currentInvoiceMode = mode; draftLines = [];
+            document.getElementById('invNumber').value = (mode === 'sale' ? 'SAL-' : 'PUR-') + Date.now().toString().slice(-6);
+            document.getElementById('invDate').value = new Date().toLocaleString('ar-EG');
+            const parties = mode === 'sale' ? db.customers : db.suppliers;
+            document.getElementById('invPartySelect').innerHTML = parties.length ? parties.map((p, i) => `<option value="${i}">${p.name}</option>`).join('') : '<option value="-1">نقدي</option>';
+            window.populateInvoiceItemSelect();
+            document.getElementById('invShipping').value = 0; document.getElementById('invDiscount').value = db.baseData.defaultDiscount || 0; document.getElementById('invPaid').value = 0;
+            window.updatePartyPrevDebt(); renderDraftLines(); window.showPage('invoice-builder');
+            setTimeout(() => document.getElementById('invBarcodeInput')?.focus(), 120);
+        };
         window.onPaymentTypeChange = () => { const gt = draftLines.reduce((s, l) => s + l.total, 0), ship = +document.getElementById('invShipping').value || 0, prev = +document.getElementById('invPrevDebt').value || 0, disc = +document.getElementById('invDiscount').value || 0; if (document.getElementById('invPaymentType').value === 'cash') document.getElementById('invPaid').value = Math.max(0, gt + ship + prev - disc).toFixed(2); window.calcInvoiceFooter(); };
         window.populateInvoiceItemSelect = () => { document.getElementById('invItemSelect').innerHTML = db.items.length ? db.items.map((it, i) => `<option value="${i}">${it.name} [${formatStockDetail(it)}]</option>`).join('') : '<option value="-1">لا توجد أصناف</option>'; window.onInvItemChange(); };
         window.updatePartyPrevDebt = () => { const idx = +document.getElementById('invPartySelect').value, parties = currentInvoiceMode === 'sale' ? db.customers : db.suppliers; let net = 0; if (idx >= 0 && parties[idx]) { const p = parties[idx]; net = currentInvoiceMode === 'sale' ? (Number(p.debtOn) || 0) - (Number(p.debtFor) || 0) : (Number(p.debtFor) || 0) - (Number(p.debtOn) || 0); } document.getElementById('invPrevDebt').value = net.toFixed(2); window.calcInvoiceFooter(); };
@@ -1702,7 +1801,8 @@
         window.closeInvoiceModal = () => { document.getElementById('invoiceChoiceModal').style.display = 'none'; };
         window.openSavedInvoice = num => { const inv = db.invoices.find(i => i.number === num); if (!inv) return; renderInvoiceSheet(inv); window.showPage('invoice-view'); };
         window.executeInvoiceSubmit = async shouldPrint => {
-            window.closeInvoiceModal(); const partyIdx = +document.getElementById('invPartySelect').value, parties = currentInvoiceMode === 'sale' ? db.customers : db.suppliers, partyObj = partyIdx >= 0 && parties[partyIdx] ? parties[partyIdx] : { name: 'نقدي', phone1: '-', address: '-' };
+            window.closeInvoiceModal();
+            const partyIdx = +document.getElementById('invPartySelect').value, parties = currentInvoiceMode === 'sale' ? db.customers : db.suppliers, partyObj = partyIdx >= 0 && parties[partyIdx] ? parties[partyIdx] : { name: 'نقدي', phone1: '-', address: '-' };
             const paymentType = document.getElementById('invPaymentType').value, paymentLabel = paymentType === 'cash' ? 'نقدي' : 'آجل';
             const subTotal = draftLines.reduce((s, l) => s + l.total, 0), shipping = +document.getElementById('invShipping').value || 0, prev = +document.getElementById('invPrevDebt').value || 0, discount = +document.getElementById('invDiscount').value || 0;
             const totalBeforePaid = Math.max(0, subTotal + shipping + prev - discount), paid = paymentType === 'cash' ? totalBeforePaid : (+document.getElementById('invPaid').value || 0), finalDue = totalBeforePaid - paid;
@@ -1711,7 +1811,7 @@
             draftLines.forEach(l => { const it = db.items[l.itemIndex]; if (!it) return; const pcs = Number(l.pieces) || l.qty; if (currentInvoiceMode === 'sale') { it.qtyPieces = getItemStockPieces(it) - pcs; it.soldPieces = (Number(it.soldPieces) || 0) + pcs; } else { it.qtyPieces = getItemStockPieces(it) + pcs; it.purchasedPieces = (Number(it.purchasedPieces) || 0) + pcs; } });
             if (partyIdx >= 0 && parties[partyIdx]) { if (currentInvoiceMode === 'sale') { parties[partyIdx].debtOn = Math.max(0, finalDue); parties[partyIdx].debtFor = finalDue < 0 ? Math.abs(finalDue) : 0; } else { parties[partyIdx].debtFor = Math.max(0, finalDue); parties[partyIdx].debtOn = finalDue < 0 ? Math.abs(finalDue) : 0; } }
             if (paid > 0) db.transactions.push({ type: currentInvoiceMode === 'sale' ? 'بيع' : 'شراء', desc: `${inv.number} (${paymentLabel}) - ${partyObj.name}`, amount: paid, direction: currentInvoiceMode === 'sale' ? 'in' : 'out', date: inv.date });
-            if (editingInvoiceNumber) { const idx = db.invoices.findIndex(i => i.number === editingInvoiceNumber); if (idx >= 0) db.invoices[idx] = inv; else db.invoices.unshift(inv); } else { db.invoices.unshift(inv); currentUser.invoicesUsed = (currentUser.invoicesUsed || 0) + 1; }
+            if (editingInvoiceNumber) { const idx = db.invoices.findIndex(i => i.number === editingInvoiceNumber); if (idx >= 0) db.invoices[idx] = inv; else db.invoices.unshift(inv); } else { db.invoices.unshift(inv); }
             editingInvoiceNumber = null; await saveUserState(); updateSideLicenseText(); renderInvoiceSheet(inv); window.showPage('invoice-view'); await downloadInvoiceFile(inv); if (shouldPrint) setTimeout(() => window.print(), 300);
         };
         function renderInvoiceSheet(inv) { lastViewedInvoice = inv; updateFolderStatusLabel(); document.getElementById('invoiceSheetContainer').innerHTML = buildInvoiceHtml(inv); }
